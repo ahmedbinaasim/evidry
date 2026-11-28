@@ -111,7 +111,8 @@ function createProject(c) {
   if (c.layout === 'pnpm') {
     must('npx', ['-y', `pnpm@${PNPM}`, 'install', '--ignore-scripts'], dir);
   } else {
-    must('npm', ['install', '--no-audit', '--no-fund'], dir);
+    // npm 10 (bundled with Node 22) crashes installing some of these samples, so set up with npm 11.
+    must('npx', ['-y', 'npm@11', 'install', '--no-audit', '--no-fund'], dir);
   }
   return dir;
 }
@@ -308,7 +309,7 @@ const results = [];
 
 for (const c of selected) {
   const name = caseName(c);
-  const result = { name, ...c, platform: process.platform, node: process.version };
+  const result = { name, ...c, platform: process.platform, node: process.version, npm: run('npm', ['--version'], root).out.trim() };
   console.log(`\n=== ${name}`);
   try {
     const project = createProject(c);
