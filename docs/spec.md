@@ -219,7 +219,7 @@ Plugins report facts; the core decides. All are built in and the boundary is int
 ## 14. Distribution and website
 
 - npm package `evidry`; Python users install Node. `npm install -g evidry`, with `npx` as an alternative.
-- Evidry brings pinned versions of StrykerJS and the coverage tools, installed into its image or its own cache, without changing the project's manifests.
+- Evidry brings StrykerJS and the coverage tools, installed into its image or its own cache, without changing the project's manifests. Versions are pinned, except that the Vitest coverage package matches the project's Vitest version ([found in T03](https://github.com/ahmedbinaasim/evidry/issues/25)).
 - Bundled dependencies are MIT, Apache-2.0, BSD or ISC, checked automatically. Anything else needs an explicit decision; no GPL or AGPL code.
 - 0.x until file formats settle; published automatically from GitHub. No empty placeholder packages; an early pre-release marked not ready is published once something works.
 - Website, part of the first release and live with it: `website/` in this repository, plain Astro with our own design, GitHub Pages at `ahmedbinaasim.github.io/evidry`. A front page and documentation (getting started, commands, settings, rules and cases, safety and data, languages, limits, contributing, roadmap), copyable install commands, no analytics or cookies, latest version only. Beautifully built and minimal; the design is chosen from mocks during the build. Search may be left out of a first version.
