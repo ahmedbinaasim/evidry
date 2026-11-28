@@ -1,0 +1,34 @@
+# Throwaway workflow for the T03 experiment. Lives only on the research branch.
+name: T03 experiment
+
+on:
+  push:
+    branches: ['research/t03-**']
+
+permissions:
+  contents: read
+
+jobs:
+  attach:
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node research/t03/run.mjs
+      - if: always()
+        shell: bash
+        run: cat research/t03/out/*.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: t03-${{ matrix.os }}-node${{ matrix.node }}
+          path: research/t03/out/
