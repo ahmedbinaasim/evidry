@@ -9,6 +9,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { files } from './fixtures.mjs';
@@ -182,19 +183,30 @@ function coverage(c, project, home) {
     const summary = path.join(dir, 'coverage-summary.json');
     if (!fs.existsSync(summary)) return { ok: false, code: r.code, tail: r.out.slice(-800) };
     const total = JSON.parse(fs.readFileSync(summary, 'utf8')).total;
-    return { ok: true, code: r.code, lines: total.lines, branches: total.branches, functions: total.functions };
+    const mixedWarning = /mixed versions/i.test(r.out);
+    // A report is written even when the run fails, so it alone proves nothing.
+    return { ok: r.code === 0 && total.lines.covered > 0, code: r.code, tail: r.code === 0 ? undefined : r.out.replace(/\[[0-9;]*m/g, '').slice(0, 1500), mixedWarning, lines: total.lines, branches: total.branches, functions: total.functions };
   };
   if (runner === 'jest') return { builtin: attempt('builtin', []) };
   const provider = path.join(home, 'node_modules', '@vitest', 'coverage-v8', 'dist', 'index.js');
-  return {
+  const result = {
     // Does the project's vitest find the tool by name?
     byName: attempt('by-name', ['--coverage.provider=v8']),
     // Point vitest at the tool by absolute path.
     byPath: attempt('by-path', ['--coverage.provider=custom', `--coverage.customProviderModule=${provider}`]),
   };
+  // Link only this package where vitest looks; its own dependencies resolve from its real place.
+  const link = path.join(project, 'node_modules', '@vitest', 'coverage-v8');
+  if (c.strategy === 'nested' && !fs.existsSync(link)) {
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    fs.symlinkSync(path.join(home, 'node_modules', '@vitest', 'coverage-v8'), link, 'junction');
+    result.linked = attempt('linked', ['--coverage.provider=v8']);
+    fs.rmSync(link, { recursive: true, force: true });
+  }
+  return result;
 }
 
-function stryker(c, project, home, coverageAnalysis = 'perTest') {
+function stryker(c, project, home, coverageAnalysis = 'perTest', jestConfig = undefined) {
   const { runner } = VERSIONS[c.key];
   const dir = path.join(project, 'node_modules', '.t03-stryker');
   const reportFile = path.join(dir, 'mutation.json');
@@ -208,7 +220,7 @@ function stryker(c, project, home, coverageAnalysis = 'perTest') {
     reporters: ['json', 'clear-text'],
     jsonReporter: { fileName: reportFile.replaceAll('\\', '/') },
     concurrency: 2,
-    ...(runner === 'jest' ? { jest: { projectType: 'custom' } } : {}),
+    ...(runner === 'jest' ? { jest: { projectType: 'custom', ...(jestConfig ? { config: jestConfig } : {}) } } : {}),
   };
   const configFile = path.join(dir, 'stryker.config.json');
   write(configFile, JSON.stringify(config, null, 2));
@@ -220,6 +232,13 @@ function stryker(c, project, home, coverageAnalysis = 'perTest') {
   const result = { code: r.code, timedOut: r.timedOut, ms: r.ms, tail: plain.slice(Math.max(at, 0)).slice(0, 2500) };
   if (fs.existsSync(reportFile)) result.report = JSON.parse(fs.readFileSync(reportFile, 'utf8'));
   return result;
+}
+
+/** Follows jest's own dependencies to the environment package, which pnpm does not hoist. */
+function jestEnvironmentPath(project) {
+  let from = fs.realpathSync(path.join(project, 'node_modules', 'jest', 'package.json'));
+  for (const name of ['@jest/core', 'jest-config']) from = createRequire(from).resolve(name);
+  return createRequire(from).resolve('jest-environment-node').replaceAll(path.sep, '/');
 }
 
 function summarise(report) {
@@ -303,7 +322,7 @@ for (const c of selected) {
     if (s.report) {
       Object.assign(result.stryker, summarise(s.report));
       result.stryker.counts = result.stryker.mutants.reduce((acc, m) => ((acc[m.status] = (acc[m.status] ?? 0) + 1), acc), {});
-      if (c.strategy === 'nested' && c.layout === 'npm') result.replay = replay(c, project, result.stryker.mutants);
+      if (c.strategy === 'nested') result.replay = replay(c, project, result.stryker.mutants);
       for (const m of result.stryker.mutants) delete m.source;
     } else {
       result.stryker.tail = s.tail;
@@ -317,6 +336,19 @@ for (const c of selected) {
           result.fallback.withKillers = mutants.filter((m) => m.killedBy.length > 0).length;
           result.fallback.withCoveredBy = mutants.filter((m) => m.coveredBy.length > 0).length;
           result.fallback.replay = replay(c, project, mutants);
+        }
+      }
+      if (s.tail.includes("Cannot find module 'jest-environment-node'")) {
+        // Fallback: name the project's own environment by absolute path.
+        const testEnvironment = jestEnvironmentPath(project);
+        const again = stryker(c, project, home, 'perTest', { testEnvironment });
+        result.fallback = { code: again.code, ms: again.ms };
+        if (again.report) {
+          const { mutants } = summarise(again.report);
+          result.fallback.counts = mutants.reduce((acc, m) => ((acc[m.status] = (acc[m.status] ?? 0) + 1), acc), {});
+          result.fallback.replay = replay(c, project, mutants);
+        } else {
+          result.fallback.tail = again.tail;
         }
       }
     }
@@ -335,7 +367,7 @@ for (const c of selected) {
   if (result.stryker?.tail) console.log(result.stryker.tail);
   for (const [label, cov] of Object.entries(result.coverage ?? {})) if (!cov.ok) console.log(`coverage ${label}: ${cov.tail}`);
   for (const d of result.replay?.differences ?? []) console.log('replay differs', JSON.stringify(d));
-  if (result.fallback) console.log('fallback with coverageAnalysis off:', JSON.stringify(result.fallback));
+  if (result.fallback) console.log('fallback:', JSON.stringify(result.fallback));
 }
 
 function line(r) {
