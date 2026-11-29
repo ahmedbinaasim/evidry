@@ -129,7 +129,7 @@ def coverage_by_line(parent, core=None):
 
     data = coverage.CoverageData(str(data_file))
     data.read()
-    path = next(f for f in data.measured_files() if f.endswith("shop.py"))
+    path = next(f for f in data.measured_files() if Path(f).name == "shop.py")
     return {line: sorted(c for c in contexts if c) for line, contexts in data.contexts_by_lineno(path).items()}
 
 
@@ -247,14 +247,14 @@ def corpus(max_files=250, per_file=25):
                    if not {"test", "tests", "site-packages", "idle_test"} & set(p.relative_to(root).parts))
     step = max(1, len(files) // max_files)
     totals = {"files": 0, "bugs checked": 0, "do not compile": 0, "wrong splice": 0, "line count changed": 0}
-    kinds, examples = {}, []
+    kinds, examples, dropped = {}, [], []
     planting = 0
     for path in files[::step][:max_files]:
         raw = path.read_bytes()
         if len(raw) > 60_000:
             continue
         began = time.perf_counter()
-        generator = plant(raw)
+        generator = plant(raw, dropped=dropped)
         bugs = []
         for bug in generator:
             bugs.append(bug)
@@ -280,7 +280,8 @@ def corpus(max_files=250, per_file=25):
                 if len(examples) < 10:
                     examples.append(f"{problem}: {path.name}:{bug.line} {bug.before!r} -> {bug.after!r}")
     totals["ms to plant one bug"] = round(1000 * planting / max(1, totals["bugs checked"]), 2)
-    return {**totals, "by kind": kinds, "examples": examples}
+    return {**totals, "dropped, did not compile": len(dropped), "dropped examples": dropped[:3],
+            "by kind": kinds, "examples": examples}
 
 
 def speed(parent, bugs, outcomes, lines):

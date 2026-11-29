@@ -110,7 +110,7 @@ def _functions(tree):
     yield from visit(tree, "")
 
 
-def plant(raw: bytes, cap: int = 20):
+def plant(raw: bytes, cap: int = 20, dropped: list | None = None):
     """Yields every bug for the file, at most `cap` per function, spread across kinds."""
     encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
     text = raw.decode(encoding)  # utf-8-sig drops the BOM; it is added back on encode
@@ -164,9 +164,16 @@ def plant(raw: bytes, cap: int = 20):
                     chosen.append(items.pop(0))
 
         for node, kind, new, mutated, before, after in chosen:
+            source = mutated.decode("utf-8").encode(encoding)
+            try:
+                compile(source, "<planted>", "exec")
+            except SyntaxError as error:
+                if dropped is not None:
+                    dropped.append(f"{name}:{node.lineno} {before!r}: {error.msg}")
+                continue
             yield Bug(
                 kind, name, node.lineno, node.end_lineno, before, after,
-                mutated.decode("utf-8").encode(encoding),
+                source,
                 (tree, node, new),
             )
 

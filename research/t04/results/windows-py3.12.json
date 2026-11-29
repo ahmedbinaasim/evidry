@@ -11,7 +11,7 @@
     },
     "mismatches with hand expectations": [],
     "differences when only covering tests run": [],
-    "wall seconds, all tests, 1 worker": 55.45
+    "wall seconds, all tests, 1 worker": 56.34
   },
   "coverage": {
     "default": {
@@ -49,7 +49,9 @@
     "do not compile": 0,
     "wrong splice": 0,
     "line count changed": 0,
-    "ms to plant one bug": 0.22,
+    "ms to plant one bug": 1.4,
+    "dropped, did not compile": 0,
+    "dropped examples": [],
     "by kind": {
       "removal": 1313,
       "return": 599,
@@ -61,23 +63,23 @@
     "examples": []
   },
   "speed": {
-    "one unmutated run, seconds (median of 5)": 0.337,
+    "one unmutated run, seconds (median of 5)": 0.305,
     "bugs timed": 40,
     "1 workers": {
-      "wall seconds": 13.56,
-      "seconds each run took": 0.387
+      "wall seconds": 12.07,
+      "seconds each run took": 0.344
     },
     "2 workers": {
-      "wall seconds": 7.91,
-      "seconds each run took": 0.441
+      "wall seconds": 7.12,
+      "seconds each run took": 0.397
     },
     "4 workers": {
-      "wall seconds": 5.08,
-      "seconds each run took": 0.562
+      "wall seconds": 4.51,
+      "seconds each run took": 0.5
     },
     "16 workers": {
-      "wall seconds": 3.31,
-      "seconds each run took": 1.358
+      "wall seconds": 2.91,
+      "seconds each run took": 1.193
     }
   }
 }
