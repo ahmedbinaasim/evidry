@@ -1,0 +1,81 @@
+{
+  "system": "Windows 10",
+  "python": "3.11.9",
+  "cpus": 4,
+  "fixture": {
+    "bugs": 42,
+    "outcomes": {
+      "caught": 30,
+      "survived": 10,
+      "timeout": 2
+    },
+    "mismatches with hand expectations": [],
+    "differences when only covering tests run": [],
+    "wall seconds, all tests, 1 worker": 55.78
+  },
+  "coverage": {
+    "default": {
+      "lines with a test": 17,
+      "same as chosen": true
+    }
+  },
+  "stale bytecode": {
+    "before": "1",
+    "after change, default": "1",
+    "after change, DONTWRITEBYTECODE only": "1",
+    "after change, __pycache__ removed": "2"
+  },
+  "wrong module": {
+    "canary, original installed": "survived",
+    "canary, copy's src put first": "load error"
+  },
+  "encodings": {
+    "CRLF and tabs": {
+      "bugs": 9,
+      "ok": true
+    },
+    "BOM": {
+      "bugs": 9,
+      "ok": true
+    },
+    "latin-1 cookie": {
+      "bugs": 9,
+      "ok": true
+    }
+  },
+  "standard library": {
+    "files": 237,
+    "bugs checked": 3933,
+    "do not compile": 0,
+    "wrong splice": 0,
+    "line count changed": 0,
+    "ms to plant one bug": 1.46,
+    "dropped, did not compile": 0,
+    "dropped examples": [],
+    "by kind": {
+      "removal": 1400,
+      "return": 591,
+      "constant": 974,
+      "negation": 464,
+      "comparison": 310,
+      "operator": 194
+    },
+    "examples": []
+  },
+  "speed": {
+    "one unmutated run, seconds (median of 5)": 0.352,
+    "bugs timed": 40,
+    "1 workers": {
+      "wall seconds": 13.58,
+      "seconds each run took": 0.387
+    },
+    "2 workers": {
+      "wall seconds": 7.63,
+      "seconds each run took": 0.424
+    },
+    "4 workers": {
+      "wall seconds": 5.65,
+      "seconds each run took": 0.629
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "system": "Windows 2025Server",
+  "python": "3.14.10",
+  "cpus": 4,
+  "fixture": {
+    "bugs": 42,
+    "outcomes": {
+      "caught": 30,
+      "survived": 10,
+      "timeout": 2
+    },
+    "mismatches with hand expectations": [],
+    "differences when only covering tests run": [],
+    "wall seconds, all tests, 1 worker": 58.05
+  },
+  "coverage": {
+    "default": {
+      "lines with a test": 17,
+      "same as chosen": true
+    },
+    "ctrace": {
+      "lines with a test": 17,
+      "same as chosen": true
+    }
+  },
+  "stale bytecode": {
+    "before": "1",
+    "after change, default": "1",
+    "after change, DONTWRITEBYTECODE only": "1",
+    "after change, __pycache__ removed": "2"
+  },
+  "wrong module": {
+    "canary, original installed": "survived",
+    "canary, copy's src put first": "load error"
+  },
+  "encodings": {
+    "CRLF and tabs": {
+      "bugs": 9,
+      "ok": true
+    },
+    "BOM": {
+      "bugs": 9,
+      "ok": true
+    },
+    "latin-1 cookie": {
+      "bugs": 9,
+      "ok": true
+    }
+  },
+  "standard library": {
+    "files": 238,
+    "bugs checked": 4128,
+    "do not compile": 0,
+    "wrong splice": 0,
+    "line count changed": 0,
+    "ms to plant one bug": 2.0,
+    "dropped, did not compile": 1,
+    "dropped examples": [
+      "_WeakValueDictionary.__init__:65 'self_weakref = _weakref.ref(self)': no binding for nonlocal 'self_weakref' found"
+    ],
+    "by kind": {
+      "removal": 1397,
+      "return": 733,
+      "constant": 948,
+      "negation": 487,
+      "comparison": 364,
+      "operator": 199
+    },
+    "examples": []
+  },
+  "speed": {
+    "one unmutated run, seconds (median of 5)": 0.455,
+    "bugs timed": 40,
+    "1 workers": {
+      "wall seconds": 17.05,
+      "seconds each run took": 0.487
+    },
+    "2 workers": {
+      "wall seconds": 9.48,
+      "seconds each run took": 0.527
+    },
+    "4 workers": {
+      "wall seconds": 6.45,
+      "seconds each run took": 0.72
+    }
+  }
+}

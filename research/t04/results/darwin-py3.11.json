@@ -1,0 +1,88 @@
+{
+  "system": "Darwin 25.6.0",
+  "python": "3.11.9",
+  "cpus": 3,
+  "fixture": {
+    "bugs": 42,
+    "outcomes": {
+      "caught": 30,
+      "survived": 10,
+      "timeout": 2
+    },
+    "mismatches with hand expectations": [],
+    "differences when only covering tests run": [],
+    "wall seconds, all tests, 1 worker": 47.53
+  },
+  "coverage": {
+    "default": {
+      "lines with a test": 17,
+      "same as chosen": true
+    }
+  },
+  "stale bytecode": {
+    "before": "1",
+    "after change, default": "1",
+    "after change, DONTWRITEBYTECODE only": "1",
+    "after change, __pycache__ removed": "2"
+  },
+  "wrong module": {
+    "canary, original installed": "survived",
+    "canary, copy's src put first": "load error"
+  },
+  "encodings": {
+    "CRLF and tabs": {
+      "bugs": 9,
+      "ok": true
+    },
+    "BOM": {
+      "bugs": 9,
+      "ok": true
+    },
+    "latin-1 cookie": {
+      "bugs": 9,
+      "ok": true
+    }
+  },
+  "standard library": {
+    "files": 238,
+    "bugs checked": 3997,
+    "do not compile": 0,
+    "wrong splice": 0,
+    "line count changed": 0,
+    "ms to plant one bug": 0.89,
+    "dropped, did not compile": 2,
+    "dropped examples": [
+      "staggered_race:77 'winner_result = None': no binding for nonlocal 'winner_result' found",
+      "staggered_race:78 'winner_index = None': no binding for nonlocal 'winner_index' found"
+    ],
+    "by kind": {
+      "removal": 1401,
+      "return": 588,
+      "constant": 1003,
+      "negation": 482,
+      "comparison": 326,
+      "operator": 197
+    },
+    "examples": []
+  },
+  "speed": {
+    "one unmutated run, seconds (median of 5)": 0.196,
+    "bugs timed": 40,
+    "1 workers": {
+      "wall seconds": 5.05,
+      "seconds each run took": 0.142
+    },
+    "2 workers": {
+      "wall seconds": 2.73,
+      "seconds each run took": 0.151
+    },
+    "3 workers": {
+      "wall seconds": 2.11,
+      "seconds each run took": 0.176
+    },
+    "4 workers": {
+      "wall seconds": 2.22,
+      "seconds each run took": 0.242
+    }
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "system": "Darwin 25.6.0",
+  "python": "3.14.10",
+  "cpus": 3,
+  "fixture": {
+    "bugs": 42,
+    "outcomes": {
+      "caught": 30,
+      "survived": 10,
+      "timeout": 2
+    },
+    "mismatches with hand expectations": [],
+    "differences when only covering tests run": [],
+    "wall seconds, all tests, 1 worker": 53.58
+  },
+  "coverage": {
+    "default": {
+      "lines with a test": 17,
+      "same as chosen": true
+    },
+    "ctrace": {
+      "lines with a test": 17,
+      "same as chosen": true
+    }
+  },
+  "stale bytecode": {
+    "before": "1",
+    "after change, default": "1",
+    "after change, DONTWRITEBYTECODE only": "1",
+    "after change, __pycache__ removed": "2"
+  },
+  "wrong module": {
+    "canary, original installed": "survived",
+    "canary, copy's src put first": "load error"
+  },
+  "encodings": {
+    "CRLF and tabs": {
+      "bugs": 9,
+      "ok": true
+    },
+    "BOM": {
+      "bugs": 9,
+      "ok": true
+    },
+    "latin-1 cookie": {
+      "bugs": 9,
+      "ok": true
+    }
+  },
+  "standard library": {
+    "files": 235,
+    "bugs checked": 4097,
+    "do not compile": 0,
+    "wrong splice": 0,
+    "line count changed": 0,
+    "ms to plant one bug": 1.75,
+    "dropped, did not compile": 3,
+    "dropped examples": [
+      "staggered_race:69 'winner_result = None': no binding for nonlocal 'winner_result' found",
+      "staggered_race:70 'winner_index = None': no binding for nonlocal 'winner_index' found",
+      "_WeakValueDictionary.__init__:65 'self_weakref = _weakref.ref(self)': no binding for nonlocal 'self_weakref' found"
+    ],
+    "by kind": {
+      "removal": 1375,
+      "return": 718,
+      "constant": 929,
+      "negation": 501,
+      "comparison": 380,
+      "operator": 194
+    },
+    "examples": []
+  },
+  "speed": {
+    "one unmutated run, seconds (median of 5)": 0.192,
+    "bugs timed": 40,
+    "1 workers": {
+      "wall seconds": 7.09,
+      "seconds each run took": 0.202
+    },
+    "2 workers": {
+      "wall seconds": 4.34,
+      "seconds each run took": 0.241
+    },
+    "3 workers": {
+      "wall seconds": 3.62,
+      "seconds each run took": 0.299
+    },
+    "4 workers": {
+      "wall seconds": 3.33,
+      "seconds each run took": 0.366
+    }
+  }
+}
