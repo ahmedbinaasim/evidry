@@ -54,5 +54,5 @@ One process per bug, running only covering tests, timeouts left out:
 
 - A real project: heavy imports, pytest plugins (plugin loading was switched off here), `conftest.py` fixtures, `unittest`-style tests, a real editable install, parallel runs of tests that share files or ports.
 - Previous major pytest version.
-- Whether surviving bugs are equivalent to the original code. One of the ten is.
+- How many surviving bugs on real code are equivalent to the original, so that no test could catch them.
 - Killing processes started by a test (T07).
