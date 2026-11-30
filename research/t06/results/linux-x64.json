@@ -1,0 +1,308 @@
+{
+  "host": "linux x64, Node 24.22.3",
+  "docker": {
+    "osType": "linux",
+    "arch": "x86_64",
+    "version": "29.4.2"
+  },
+  "passed": 41,
+  "total": 41,
+  "checks": [
+    {
+      "name": "image builds from the lock files",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "an unchanged repository reuses the image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a source change keeps the same image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a lock file change gives a new image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "web: tests pass with no network",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "api: tests pass with no network",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker: tests pass with no network",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "billing: tests pass with no network",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "api: runs Python 3.13",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker: runs Python 3.11",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "billing: runs Python 3.12",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "web: coverage and results fetched",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "api: coverage and results fetched",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker: coverage and results fetched",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "billing: coverage and results fetched",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "web: changed TypeScript source is what runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "web: changed workspace package is what runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "api: changed src-layout source is what runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "worker: changed requirements-project source is what runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "billing: changed poetry-project source is what runs",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "api: a deleted source file is gone",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "api: a file added after the build is seen",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no network by address",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no network by name",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "loopback still works",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tests do not run as root",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "tests can write in the copy",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no .env or key file inside",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no host variable inside",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no network from Python",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no secret baked into the image",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "nothing written back to the repository",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "memory limit kills the run",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "time limit leaves no container behind",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no lock file: refused with a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "unpinned requirements.txt: refused with a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stale package-lock.json: refused with a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stale uv.lock: refused with a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "stale poetry.lock: refused with a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "requirements frozen on Windows: refused with a reason",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "package with no wheel (needs a compiler): refused with a reason",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "measures": {
+    "buildSeconds": 37.204,
+    "imageMB": 343,
+    "rebuildAfterLockChangeSeconds": 10.993,
+    "webTestSeconds": 1.331,
+    "apiTestSeconds": 0.967,
+    "workerTestSeconds": 0.931,
+    "billingTestSeconds": 0.743,
+    "container": {
+      "byAddress": "ENETUNREACH",
+      "byName": "EAI_AGAIN",
+      "loopback": "reached",
+      "uid": 1000,
+      "env": [
+        "CI",
+        "HOME",
+        "HOSTNAME",
+        "NODE_VERSION",
+        "PATH",
+        "PWD",
+        "UV_LINK_MODE",
+        "UV_PYTHON_INSTALL_DIR",
+        "UV_PYTHON_PREFERENCE",
+        "YARN_VERSION"
+      ],
+      "secrets": [],
+      "writable": true
+    },
+    "memory": {
+      "code": 137,
+      "oomKilled": true
+    },
+    "emptyRunMs": 251,
+    "failures": {
+      "no lock file": [
+        "No lock file for api/pyproject.toml. Commit uv.lock, poetry.lock or a pinned requirements.txt."
+      ],
+      "unpinned requirements.txt": [
+        "worker/requirements.txt is not a lock file: \"pytest>=8\" has no exact version."
+      ],
+      "stale package-lock.json": [
+        "#11 0.699 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-30T18_14_28_180Z-debug-0.log",
+        "#11 ERROR: process \"/bin/sh -c cd /work && npm ci --no-audit --no-fund\" did not complete successfully: exit code: 1",
+        "0.697 npm error",
+        "0.697 npm error aliases: clean-install, ic, install-clean, isntall-clean",
+        "0.697 npm error",
+        "0.697 npm error Run \"npm help ci\" for more info",
+        "0.699 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-11-30T18_14_28_180Z-debug-0.log",
+        "ERROR: failed to build: failed to solve: process \"/bin/sh -c cd /work && npm ci --no-audit --no-fund\" did not complete successfully: exit code: 1"
+      ],
+      "stale uv.lock": [
+        "#15 1.969 error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.",
+        "#15 1.969 hint: To update the lockfile, run `uv lock`.",
+        "#15 ERROR: process \"/bin/sh -c cd /work/api && UV_PROJECT_ENVIRONMENT=/opt/evidry/venv/api uv sync --locked --all-groups --all-extras --python 3.13 && uv pip install --python /opt/evidry/venv/api/bin/python pytest-cov==7.1.0\" did not complete successfully: exit code: 1",
+        "> [stage-0  9/19] RUN cd /work/api && UV_PROJECT_ENVIRONMENT=/opt/evidry/venv/api uv sync --locked --all-groups --all-extras --python 3.13 && uv pip install --python /opt/evidry/venv/api/bin/python pytest-cov==7.1.0:",
+        "1.969 error: The lockfile at `uv.lock` needs to be updated, but `--locked` was provided.",
+        "1.969 hint: To update the lockfile, run `uv lock`.",
+        "10 | >>> RUN cd /work/api && UV_PROJECT_ENVIRONMENT=/opt/evidry/venv/api uv sync --locked --all-groups --all-extras --python 3.13 && uv pip install --python /opt/evidry/venv/api/bin/python pytest-cov==7.1.0",
+        "ERROR: failed to build: failed to solve: process \"/bin/sh -c cd /work/api && UV_PROJECT_ENVIRONMENT=/opt/evidry/venv/api uv sync --locked --all-groups --all-extras --python 3.13 && uv pip install --python /opt/evidry/venv/api/bin/python pytest-cov==7.1.0\" did not complete successfully: exit code: 1"
+      ],
+      "stale poetry.lock": [
+        "#14 [stage-0  9/19] RUN cd /work/api && UV_PROJECT_ENVIRONMENT=/opt/evidry/venv/api uv sync --locked --all-groups --all-extras --python 3.13 && uv pip install --python /opt/evidry/venv/api/bin/python pytest-cov==7.1.0",
+        "#18 2.168 Installing dependencies from lock file",
+        "#18 2.175 pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix the lock file.",
+        "#18 ERROR: process \"/bin/sh -c cd /work/billing && uv venv /opt/evidry/venv/billing --python 3.12 && VIRTUAL_ENV=/opt/evidry/venv/billing PATH=/opt/evidry/venv/billing/bin:$PATH /opt/evidry/poetry/bin/poetry install --no-interaction --all-groups --all-extras && uv pip install --python /opt/evidry/ve",
+        "2.168 Installing dependencies from lock file",
+        "2.175 pyproject.toml changed significantly since poetry.lock was last generated. Run `poetry lock` to fix the lock file.",
+        "ERROR: failed to build: failed to solve: process \"/bin/sh -c cd /work/billing && uv venv /opt/evidry/venv/billing --python 3.12 && VIRTUAL_ENV=/opt/evidry/venv/billing PATH=/opt/evidry/venv/billing/bin:$PATH /opt/evidry/poetry/bin/poetry install --no-interaction --all-groups --all-extras && uv pip i"
+      ],
+      "requirements frozen on Windows": [
+        "#21 1.820 error: No solution found when resolving dependencies",
+        "#21 1.820   cause: Because pywin32==312 has no wheels with a matching platform tag (e.g., `manylinux_2_36_x86_64`) and you require pywin32==312, we can conclude that your requirements are unsatisfiable.",
+        "#21 1.820 hint: Wheels are available for `pywin32` (v312) on the following platforms: `win32`, `win_amd64`, `win_arm64`",
+        "#21 ERROR: process \"/bin/sh -c cd /work/worker && uv venv /opt/evidry/venv/worker --python 3.11 && uv pip install --python /opt/evidry/venv/worker/bin/python -r requirements.txt && uv pip install --python /opt/evidry/venv/worker/bin/python pytest-cov==7.1.0\" did not complete successfully: exit code:",
+        "1.820 error: No solution found when resolving dependencies",
+        "1.820   cause: Because pywin32==312 has no wheels with a matching platform tag (e.g., `manylinux_2_36_x86_64`) and you require pywin32==312, we can conclude that your requirements are unsatisfiable.",
+        "1.820 hint: Wheels are available for `pywin32` (v312) on the following platforms: `win32`, `win_amd64`, `win_arm64`",
+        "ERROR: failed to build: failed to solve: process \"/bin/sh -c cd /work/worker && uv venv /opt/evidry/venv/worker --python 3.11 && uv pip install --python /opt/evidry/venv/worker/bin/python -r requirements.txt && uv pip install --python /opt/evidry/venv/worker/bin/python pytest-cov==7.1.0\" did not com"
+      ],
+      "package with no wheel (needs a compiler)": [
+        "#21 2.922            sudo apt-get install gcc python3-dev",
+        "#21 2.922          error: [Errno 2] No such file or directory: 'cc'",
+        "#21 ERROR: process \"/bin/sh -c cd /work/worker && uv venv /opt/evidry/venv/worker --python 3.11 && uv pip install --python /opt/evidry/venv/worker/bin/python -r requirements.txt && uv pip install --python /opt/evidry/venv/worker/bin/python pytest-cov==7.1.0\" did not complete successfully: exit code:",
+        "2.922          cc -pthread -Wsign-compare -Wunreachable-code -DNDEBUG -g -fwrapv -O3 -Wall -O3 -fstack-protector -fstack-clash-protection -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -fPIC -fPIC -DPSUTIL_POSIX=1 -DPSUTIL_SIZEOF_PID_T=4 -DPSUTIL_VERSION=7",
+        "2.922          psutil could not be compiled from sources. gcc is not installed. Try running:",
+        "2.922            sudo apt-get install gcc python3-dev",
+        "2.922          error: [Errno 2] No such file or directory: 'cc'",
+        "ERROR: failed to build: failed to solve: process \"/bin/sh -c cd /work/worker && uv venv /opt/evidry/venv/worker --python 3.11 && uv pip install --python /opt/evidry/venv/worker/bin/python -r requirements.txt && uv pip install --python /opt/evidry/venv/worker/bin/python pytest-cov==7.1.0\" did not com"
+      ]
+    }
+  }
+}
