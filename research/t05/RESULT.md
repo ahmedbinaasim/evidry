@@ -1,6 +1,6 @@
 # T05: checking the model library
 
-**Result so far: the Vercel AI SDK passes against local stand-ins. It has not been run against any real provider**, because no API keys were available. The task is not finished until `live.mjs` has run.
+**Result: the Vercel AI SDK works.** All four provider kinds pass against local stand-ins, and Anthropic also passed live. OpenAI, Google Gemini and OpenAI-compatible servers have not been called for real.
 
 Versions: `ai` 7.0.185, `@ai-sdk/anthropic` 4.0.112, `openai` 4.0.126, `google` 4.0.129, `openai-compatible` 3.0.97.
 
@@ -18,6 +18,20 @@ Versions: `ai` 7.0.185, `@ai-sdk/anthropic` 4.0.112, `openai` 4.0.126, `google` 
 
 The stand-ins (`standin.mjs`) were written from the providers' documented reply shapes. They show how the library behaves, not how the providers do.
 
+## Checked live: Anthropic only
+
+`claude-haiku-5-5`, run on Windows by the owner ([results](results/live.json)):
+
+| Call | Outcome | Input / output tokens |
+|---|---|---|
+| Text | stop | 14 / 8 |
+| Schema-shaped | parsed correctly | 244 / 17 |
+| Cut off at 20 tokens | reported as `length` | 18 / 20 |
+| Wrong model name | error, status 404 | |
+| Wrong key | error, status 401 | |
+
+Asking for a schema-shaped reply raised the input from 14 to 244 tokens for the same prompt, so cost estimates (T13) must count that overhead. Rate limits, server errors, cached input and reasoning tokens were not seen live.
+
 ## What T13 must do
 
 1. **Always pass a model object.** A model given as plain text (`'anthropic/claude-haiku-5-5'`) goes to Vercel's gateway, `ai-gateway.vercel.sh`.
@@ -28,7 +42,7 @@ The stand-ins (`standin.mjs`) were written from the providers' documented reply 
 6. **Handle unknown usage** (a server that reports none) against the spending limit.
 7. **Register no telemetry integration**, and keep a test that nothing else is contacted.
 
-## Live check
+## Running the live check
 
 ```powershell
 npm ci

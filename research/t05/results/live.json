@@ -1,0 +1,42 @@
+{
+  "anthropic": {
+    "model": "claude-haiku-5-5",
+    "text": {
+      "ok": true,
+      "finishReason": "stop",
+      "inputTokens": 14,
+      "outputTokens": 8
+    },
+    "structured": {
+      "ok": true,
+      "finishReason": "stop",
+      "inputTokens": 244,
+      "outputTokens": 17,
+      "object": {
+        "colours": [
+          "red",
+          "blue"
+        ]
+      }
+    },
+    "truncated": {
+      "ok": true,
+      "finishReason": "length",
+      "inputTokens": 18,
+      "outputTokens": 20
+    },
+    "wrong model": {
+      "ok": false,
+      "error": "APICallError",
+      "status": 404
+    },
+    "wrong key": {
+      "ok": false,
+      "error": "APICallError",
+      "status": 401
+    }
+  },
+  "openai": "skipped: not set up",
+  "google": "skipped: not set up",
+  "compatible": "skipped: not set up"
+}
