@@ -1,0 +1,28 @@
+name: T05 experiment
+
+on:
+  push:
+    branches: [research/t05-model-library]
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    name: ${{ matrix.os }}, Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+        working-directory: research/t05
+      - run: node research/t05/run.mjs | tee out.txt && ! grep -q "^FAIL" out.txt
+        shell: bash

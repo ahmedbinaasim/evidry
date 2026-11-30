@@ -1,0 +1,499 @@
+{
+  "system": "win32",
+  "node": "24.19.0",
+  "results": {
+    "anthropic: truncated structured reply": "NoObjectGeneratedError, usage on the error",
+    "anthropic: requests for one rate-limited call with default retries": 3,
+    "openai: truncated structured reply": "NoObjectGeneratedError, usage on the error",
+    "openai: requests for one rate-limited call with default retries": 3,
+    "google: truncated structured reply": "NoObjectGeneratedError, usage on the error",
+    "google: requests for one rate-limited call with default retries": 3,
+    "compatible: truncated structured reply": "NoObjectGeneratedError, usage on the error",
+    "compatible: requests for one rate-limited call with default retries": 3,
+    "compatible without supportsStructuredOutputs: schema sent": false,
+    "a model given as plain text goes to": "https://ai-gateway.vercel.sh",
+    "without an explicit baseURL, ANTHROPIC_BASE_URL redirects the request": true,
+    "packages installed": 14,
+    "licences that need a decision": []
+  },
+  "checks": [
+    {
+      "kind": "anthropic",
+      "name": "text call",
+      "passed": true,
+      "detail": "stop"
+    },
+    {
+      "kind": "anthropic",
+      "name": "output token cap is sent",
+      "passed": true,
+      "detail": "{\"model\":\"claude-haiku-5-5\",\"max_tokens\":321,\"system\":[{\"type\":\"text\",\"text\":\"You write rules.\"}],\"messages\":[{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"L"
+    },
+    {
+      "kind": "anthropic",
+      "name": "instructions are sent",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "key only in a header",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "input tokens include cached",
+      "passed": true,
+      "detail": "1000 in, 600 cached"
+    },
+    {
+      "kind": "anthropic",
+      "name": "output tokens include reasoning",
+      "passed": true,
+      "detail": "200 out, undefined reasoning"
+    },
+    {
+      "kind": "anthropic",
+      "name": "structured output parsed",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "schema is sent",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "unparsable reply raises, with usage",
+      "passed": true,
+      "detail": "NoObjectGeneratedError, usage {\"inputTokens\":1000,\"inputTokenDetails\":{\"noCacheTokens\":400,\"cacheReadTokens\":6"
+    },
+    {
+      "kind": "anthropic",
+      "name": "truncation is reported",
+      "passed": true,
+      "detail": "length"
+    },
+    {
+      "kind": "anthropic",
+      "name": "missing usage is not reported as zero",
+      "passed": true,
+      "detail": "APICallError"
+    },
+    {
+      "kind": "anthropic",
+      "name": "bad-key: status 401, one request",
+      "passed": true,
+      "detail": "APICallError 401 retryable=false requests=1 \"invalid api key\""
+    },
+    {
+      "kind": "anthropic",
+      "name": "bad-key: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "rate-limit: status 429, one request",
+      "passed": true,
+      "detail": "APICallError 429 retryable=true requests=1 \"slow down\""
+    },
+    {
+      "kind": "anthropic",
+      "name": "rate-limit: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "server-error: status 500, one request",
+      "passed": true,
+      "detail": "APICallError 500 retryable=true requests=1 \"internal error\""
+    },
+    {
+      "kind": "anthropic",
+      "name": "server-error: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "too-long: status 400, one request",
+      "passed": true,
+      "detail": "APICallError 400 retryable=false requests=1 \"prompt is too long: context window exceeded\""
+    },
+    {
+      "kind": "anthropic",
+      "name": "too-long: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "anthropic",
+      "name": "a non-JSON reply raises",
+      "passed": true,
+      "detail": "APICallError"
+    },
+    {
+      "kind": "anthropic",
+      "name": "a time limit stops the call",
+      "passed": true,
+      "detail": "DOMException"
+    },
+    {
+      "kind": "openai",
+      "name": "text call",
+      "passed": true,
+      "detail": "stop"
+    },
+    {
+      "kind": "openai",
+      "name": "output token cap is sent",
+      "passed": true,
+      "detail": "{\"model\":\"gpt-4.1-mini\",\"input\":[{\"role\":\"system\",\"content\":\"You write rules.\"},{\"role\":\"user\",\"content\":[{\"type\":\"input_text\",\"text\":\"List the rules.\"}]}],\"max"
+    },
+    {
+      "kind": "openai",
+      "name": "instructions are sent",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "key only in a header",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "input tokens include cached",
+      "passed": true,
+      "detail": "1000 in, 600 cached"
+    },
+    {
+      "kind": "openai",
+      "name": "output tokens include reasoning",
+      "passed": true,
+      "detail": "200 out, 50 reasoning"
+    },
+    {
+      "kind": "openai",
+      "name": "structured output parsed",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "schema is sent",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "unparsable reply raises, with usage",
+      "passed": true,
+      "detail": "NoObjectGeneratedError, usage {\"inputTokens\":1000,\"inputTokenDetails\":{\"noCacheTokens\":400,\"cacheReadTokens\":6"
+    },
+    {
+      "kind": "openai",
+      "name": "truncation is reported",
+      "passed": true,
+      "detail": "length"
+    },
+    {
+      "kind": "openai",
+      "name": "missing usage is not reported as zero",
+      "passed": true,
+      "detail": "undefined in, undefined out"
+    },
+    {
+      "kind": "openai",
+      "name": "bad-key: status 401, one request",
+      "passed": true,
+      "detail": "APICallError 401 retryable=false requests=1 \"invalid api key\""
+    },
+    {
+      "kind": "openai",
+      "name": "bad-key: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "rate-limit: status 429, one request",
+      "passed": true,
+      "detail": "APICallError 429 retryable=true requests=1 \"slow down\""
+    },
+    {
+      "kind": "openai",
+      "name": "rate-limit: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "server-error: status 500, one request",
+      "passed": true,
+      "detail": "APICallError 500 retryable=true requests=1 \"internal error\""
+    },
+    {
+      "kind": "openai",
+      "name": "server-error: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "too-long: status 400, one request",
+      "passed": true,
+      "detail": "APICallError 400 retryable=false requests=1 \"prompt is too long: context window exceeded\""
+    },
+    {
+      "kind": "openai",
+      "name": "too-long: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "openai",
+      "name": "a non-JSON reply raises",
+      "passed": true,
+      "detail": "APICallError"
+    },
+    {
+      "kind": "openai",
+      "name": "a time limit stops the call",
+      "passed": true,
+      "detail": "DOMException"
+    },
+    {
+      "kind": "google",
+      "name": "text call",
+      "passed": true,
+      "detail": "stop"
+    },
+    {
+      "kind": "google",
+      "name": "output token cap is sent",
+      "passed": true,
+      "detail": "{\"generationConfig\":{\"maxOutputTokens\":321},\"contents\":[{\"role\":\"user\",\"parts\":[{\"text\":\"List the rules.\"}]}],\"systemInstruction\":{\"parts\":[{\"text\":\"You write r"
+    },
+    {
+      "kind": "google",
+      "name": "instructions are sent",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "key only in a header",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "input tokens include cached",
+      "passed": true,
+      "detail": "1000 in, 600 cached"
+    },
+    {
+      "kind": "google",
+      "name": "output tokens include reasoning",
+      "passed": true,
+      "detail": "200 out, 50 reasoning"
+    },
+    {
+      "kind": "google",
+      "name": "structured output parsed",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "schema is sent",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "unparsable reply raises, with usage",
+      "passed": true,
+      "detail": "NoObjectGeneratedError, usage {\"inputTokens\":1000,\"inputTokenDetails\":{\"noCacheTokens\":400,\"cacheReadTokens\":6"
+    },
+    {
+      "kind": "google",
+      "name": "truncation is reported",
+      "passed": true,
+      "detail": "length"
+    },
+    {
+      "kind": "google",
+      "name": "missing usage is not reported as zero",
+      "passed": true,
+      "detail": "undefined in, undefined out"
+    },
+    {
+      "kind": "google",
+      "name": "bad-key: status 401, one request",
+      "passed": true,
+      "detail": "APICallError 401 retryable=false requests=1 \"invalid api key\""
+    },
+    {
+      "kind": "google",
+      "name": "bad-key: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "rate-limit: status 429, one request",
+      "passed": true,
+      "detail": "APICallError 429 retryable=true requests=1 \"slow down\""
+    },
+    {
+      "kind": "google",
+      "name": "rate-limit: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "server-error: status 500, one request",
+      "passed": true,
+      "detail": "APICallError 500 retryable=true requests=1 \"internal error\""
+    },
+    {
+      "kind": "google",
+      "name": "server-error: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "too-long: status 400, one request",
+      "passed": true,
+      "detail": "APICallError 400 retryable=false requests=1 \"prompt is too long: context window exceeded\""
+    },
+    {
+      "kind": "google",
+      "name": "too-long: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "google",
+      "name": "a non-JSON reply raises",
+      "passed": true,
+      "detail": "APICallError"
+    },
+    {
+      "kind": "google",
+      "name": "a time limit stops the call",
+      "passed": true,
+      "detail": "DOMException"
+    },
+    {
+      "kind": "compatible",
+      "name": "text call",
+      "passed": true,
+      "detail": "stop"
+    },
+    {
+      "kind": "compatible",
+      "name": "output token cap is sent",
+      "passed": true,
+      "detail": "{\"model\":\"local-model\",\"max_tokens\":321,\"messages\":[{\"role\":\"system\",\"content\":\"You write rules.\"},{\"role\":\"user\",\"content\":\"List the rules.\"}]}"
+    },
+    {
+      "kind": "compatible",
+      "name": "instructions are sent",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "key only in a header",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "input tokens include cached",
+      "passed": true,
+      "detail": "1000 in, 600 cached"
+    },
+    {
+      "kind": "compatible",
+      "name": "output tokens include reasoning",
+      "passed": true,
+      "detail": "200 out, 50 reasoning"
+    },
+    {
+      "kind": "compatible",
+      "name": "structured output parsed",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "schema is sent",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "unparsable reply raises, with usage",
+      "passed": true,
+      "detail": "NoObjectGeneratedError, usage {\"inputTokens\":1000,\"inputTokenDetails\":{\"noCacheTokens\":400,\"cacheReadTokens\":6"
+    },
+    {
+      "kind": "compatible",
+      "name": "truncation is reported",
+      "passed": true,
+      "detail": "length"
+    },
+    {
+      "kind": "compatible",
+      "name": "missing usage is not reported as zero",
+      "passed": true,
+      "detail": "undefined in, undefined out"
+    },
+    {
+      "kind": "compatible",
+      "name": "bad-key: status 401, one request",
+      "passed": true,
+      "detail": "APICallError 401 retryable=false requests=1 \"invalid api key\""
+    },
+    {
+      "kind": "compatible",
+      "name": "bad-key: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "rate-limit: status 429, one request",
+      "passed": true,
+      "detail": "APICallError 429 retryable=true requests=1 \"slow down\""
+    },
+    {
+      "kind": "compatible",
+      "name": "rate-limit: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "server-error: status 500, one request",
+      "passed": true,
+      "detail": "APICallError 500 retryable=true requests=1 \"internal error\""
+    },
+    {
+      "kind": "compatible",
+      "name": "server-error: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "too-long: status 400, one request",
+      "passed": true,
+      "detail": "APICallError 400 retryable=false requests=1 \"prompt is too long: context window exceeded\""
+    },
+    {
+      "kind": "compatible",
+      "name": "too-long: key not in the error",
+      "passed": true
+    },
+    {
+      "kind": "compatible",
+      "name": "a non-JSON reply raises",
+      "passed": true,
+      "detail": "APICallError"
+    },
+    {
+      "kind": "compatible",
+      "name": "a time limit stops the call",
+      "passed": true,
+      "detail": "DOMException"
+    },
+    {
+      "kind": "all",
+      "name": "nothing contacted outside this machine",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "evidry-t05",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ai-sdk/anthropic": "4.0.112",
+    "@ai-sdk/google": "4.0.129",
+    "@ai-sdk/openai": "4.0.126",
+    "@ai-sdk/openai-compatible": "3.0.97",
+    "ai": "7.0.185",
+    "zod": "4.6.7"
+  }
+}
