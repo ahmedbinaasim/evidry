@@ -73,6 +73,9 @@ check('a source change keeps the same image', plan(copy((d) => edit(d, 'web/src/
 check('a lock file change gives a new image', plan(copy((d) => edit(d, 'worker/requirements.txt', '# via pytest', '# via  pytest'))).tag !== planned.tag);
 
 const tag = planned.tag;
+// A changed lock file with Docker's layer cache still warm.
+measures.rebuildAfterLockChangeSeconds =
+  build(plan(copy((d) => edit(d, 'worker/requirements.txt', '# via pytest', '# via  pytest')))).ms / 1000;
 const results = tmp('results');
 const py = (name) => `/opt/evidry/venv/${name}/bin/python`;
 const suites = {
@@ -121,12 +124,22 @@ for (const [name, label, change] of [
   ['web', 'changed TypeScript source', (d) => edit(d, 'web/src/cart.ts', 'Math.min(discount, sum)', 'discount')],
   ['web', 'changed workspace package', (d) => edit(d, 'packages/money/index.js', 'toFixed(2)', 'toFixed(3)')],
   ['api', 'changed src-layout source', (d) => edit(d, 'api/src/api/pricing.py', 'line.price * line.quantity', 'line.price + line.quantity')],
-  ['api', 'deleted source file', (d) => fs.rmSync(path.join(d, 'api/src/api/pricing.py'))],
   ['worker', 'changed requirements-project source', (d) => edit(d, 'worker/worker.py', 'str(escape(name))', 'name')],
   ['billing', 'changed poetry-project source', (d) => edit(d, 'billing/billing/__init__.py', 'rate > 0', 'rate > -5')],
 ]) {
   const r = test(name, copy(change));
   check(`${name}: ${label} is what runs`, r.code === 1, `exit ${r.code}\n${r.out}`);
+}
+
+// The image holds no source of its own: a deleted file is gone, an added one is seen.
+{
+  const gone = test('api', copy((d) => fs.rmSync(path.join(d, 'api/src/api/pricing.py'))));
+  check('api: a deleted source file is gone', gone.code === 2 && gone.out.includes("No module named 'api.pricing'"), gone.out);
+  const added = test('api', copy((d) => {
+    fs.writeFileSync(path.join(d, 'api/src/api/extra.py'), 'VALUE = 7\n');
+    fs.writeFileSync(path.join(d, 'api/tests/test_extra.py'), 'from api.extra import VALUE\n\n\ndef test_extra():\n    assert VALUE == 7\n');
+  }));
+  check('api: a file added after the build is seen', added.code === 0 && added.out.includes('2 passed'), added.out);
 }
 
 // Protections.
