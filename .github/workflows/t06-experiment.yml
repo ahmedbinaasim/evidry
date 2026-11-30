@@ -1,0 +1,51 @@
+name: T06 experiment
+
+on:
+  push:
+    branches: [research/t06-container-images]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node research/t06/run.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.os }}
+          path: research/t06/results/
+
+  # Can hosted Windows and macOS machines run Linux containers at all (spec 17)?
+  # Not a substitute for trying Windows and macOS by hand.
+  probe:
+    name: probe ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: What Docker is there
+        shell: bash
+        run: |
+          command -v docker || echo "no docker command"
+          docker info --format '{{.OSType}} {{.Architecture}} {{.ServerVersion}}' || echo "no docker engine"
+      - name: Try the experiment
+        shell: bash
+        run: node research/t06/run.mjs || echo "exit $?"

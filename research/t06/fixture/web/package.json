@@ -1,0 +1,8 @@
+{
+  "name": "web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": { "@fx/money": "1.0.0" },
+  "devDependencies": { "esbuild": "0.28.2", "vitest": "5.1.2" }
+}
