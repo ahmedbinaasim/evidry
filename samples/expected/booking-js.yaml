@@ -1,0 +1,24 @@
+project: booking-js
+document: docs/booking.md
+
+# Each rule is proved by the test of the same name in booking-js.oracle.js.
+rules:
+  guests: { says: Fewer than 1 guest or more than the room holds is rejected, code: breaks }
+  dates: { says: Check-out must be later than check-in, code: obeys }
+  no-double-booking: { says: A room cannot be booked twice for the same night, code: obeys }
+  price: { says: The price is the nightly rate times the number of nights, code: obeys }
+  long-stay: { says: Stays of 7 nights or more get 10 percent off, code: breaks }
+  cancellation: { says: Cancelling is free 7 or more days ahead and one night later, code: obeys }
+
+open_questions:
+  - The confirmation should be sent quickly.
+
+conflicts:
+  - - A booking reference is 6 characters long.
+    - Booking references are 8 characters long.
+
+existing_tests:
+  charges the nightly rate for each night: { result: pass }
+  books a free room: { result: pass, note: weak, as it checks only that something is returned }
+  gives an even queue position: { result: flaky }
+  labels a room: { result: fail, note: expects the wrong text }

@@ -1,0 +1,23 @@
+project: library-py
+document: docs/loans.md
+
+# Each rule is proved by test_<name> in library-py.oracle.py (dashes become underscores).
+rules:
+  loan-length: { says: A loan lasts 21 days, code: obeys }
+  loan-limit: { says: A member may have at most 5 books on loan, code: breaks }
+  owing: { says: A member who owes 1000 cents or more cannot borrow, code: obeys }
+  late-fee: { says: The late fee is 25 cents a day after the due date, code: obeys }
+  fee-cap: { says: The late fee is never more than the price of the book, code: breaks }
+
+open_questions:
+  - Popular books should have shorter loans.
+
+conflicts:
+  - - A loan can be renewed once.
+    - A member may renew the same loan twice.
+
+existing_tests:
+  test_charges_for_each_late_day: { result: pass }
+  test_renews_a_loan: { result: pass, note: weak, as it checks only that something is returned }
+  test_queue_number_is_even: { result: flaky }
+  test_labels_a_copy: { result: fail, note: expects the wrong text }

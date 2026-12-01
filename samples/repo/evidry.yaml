@@ -1,0 +1,5 @@
+# The three samples as one mixed repository.
+projects:
+  - { path: shop-ts, language: typescript, test_runner: vitest }
+  - { path: booking-js, language: javascript, test_runner: jest }
+  - { path: library-py, language: python, test_runner: pytest }
