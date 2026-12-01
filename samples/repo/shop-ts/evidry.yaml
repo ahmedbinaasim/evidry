@@ -1,0 +1,2 @@
+projects:
+  - { path: ., language: typescript, test_runner: vitest }

@@ -1,0 +1,2 @@
+projects:
+  - { path: ., language: javascript, test_runner: jest }

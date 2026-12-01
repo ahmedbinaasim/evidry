@@ -25,7 +25,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "licenses": "node scripts/check-licenses.mjs",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run licenses"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run licenses",
+    "check:samples": "node scripts/check-samples.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

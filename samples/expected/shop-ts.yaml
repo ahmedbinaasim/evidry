@@ -1,0 +1,24 @@
+project: shop-ts
+document: docs/checkout.md
+
+# Each rule is proved by the test of the same name in shop-ts.oracle.ts:
+# it passes when the code obeys the rule and fails when the code breaks it.
+rules:
+  subtotal: { says: The subtotal is the sum of price times quantity, code: obeys }
+  quantity: { says: A quantity that is not a whole number of at least 1 is rejected, code: obeys }
+  discount-floor: { says: A discount never reduces the amount below zero, code: breaks }
+  free-shipping: { says: Shipping is free when the discounted amount is 5000 or more, code: breaks }
+  empty-cart: { says: An empty cart costs nothing, code: obeys }
+
+open_questions:
+  - Large orders should ship faster.
+
+conflicts:
+  - - Gift wrapping costs 200 cents for each item that is wrapped.
+    - Gift wrapping costs 200 cents per order, however many items are wrapped.
+
+existing_tests:
+  adds up the lines: { result: pass }
+  gives a total: { result: pass, note: weak, as it checks only the type }
+  gives an even order reference: { result: flaky }
+  formats an amount: { result: fail, note: expects the wrong text }
