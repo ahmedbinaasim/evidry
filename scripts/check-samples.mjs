@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const vitest = fileURLToPath(new URL('../node_modules/vitest/vitest.mjs', import.meta.url));
-const result = spawnSync(process.execPath, [vitest, 'run', 'test/samples.test.ts'], {
+const result = spawnSync(process.execPath, [vitest, 'run', 'test/samples.test.ts', 'test/plugins/vitest/local.test.ts'], {
   stdio: 'inherit',
   cwd: fileURLToPath(new URL('..', import.meta.url)),
   env: { ...process.env, EVIDRY_SAMPLE_TESTS: '1' },

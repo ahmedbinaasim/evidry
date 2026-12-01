@@ -13,6 +13,8 @@ export type TestOutcome =
   | 'failed'
   /** Setting up or tearing down failed, so the test says nothing about the code. */
   | 'error'
+  /** This one test ran over the runner's own time limit; that is not a caught bug. */
+  | 'timeout'
   | 'skipped';
 
 export interface TestResult {

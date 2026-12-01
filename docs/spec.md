@@ -240,6 +240,7 @@ Settled while defining the boundary ([T15](https://github.com/ahmedbinaasim/evid
 - Dependencies are installed by the safe runner (section 11), which is given the projects; language plugins do not install them.
 - A language plugin reports every function with its first and last line. The core works out which of them a branch changed.
 - A plugin works only in the temporary copy and starts code only through the safe runner.
+- A single test that runs over the test runner's own time limit has the outcome "timeout", which is not a caught bug (found in [T19](https://github.com/ahmedbinaasim/evidry/issues/41)).
 
 ## 14. Distribution and website
 
