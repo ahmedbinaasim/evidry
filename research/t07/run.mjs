@@ -123,4 +123,5 @@ const report = {
 mkdirSync(here('./results/'), { recursive: true });
 writeFileSync(here(`./results/${process.platform}-node${process.versions.node.split('.')[0]}.json`), `${JSON.stringify(report, null, 2)}\n`);
 console.log(JSON.stringify({ cost, exitCode: code }, null, 2));
+if (Object.values(table).some((row) => row[BEST].survived)) console.log('best method left survivors');
 rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });

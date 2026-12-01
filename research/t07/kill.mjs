@@ -126,8 +126,16 @@ const grouped = (sweep) => (command, args, { limit, env }) => {
   });
 };
 
+/** A watchdog process owns the run, so clean-up still happens if Evidry is killed. */
+const watchdog = (command, args, { limit, env }) => {
+  const script = fileURLToPath(new URL('./watchdog.mjs', import.meta.url));
+  const child = spawn(process.execPath, [script, randomUUID(), command, ...args],
+    { env, stdio: ['ignore', 'ignore', 'ignore', 'pipe'], detached: true });
+  return finish(child, limit, () => child.stdio[3].destroy());
+};
+
 export const METHODS = windows
   ? { 'child only': childOnly, 'taskkill /T': taskkill, 'job object': jobObject }
-  : { 'child only': childOnly, 'process group': grouped(false), 'group + tag sweep': grouped(true) };
+  : { 'child only': childOnly, 'process group': grouped(false), 'group + tag sweep': grouped(true), watchdog };
 
-export const BEST = windows ? 'job object' : 'group + tag sweep';
+export const BEST = windows ? 'job object' : 'watchdog';
