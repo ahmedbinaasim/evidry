@@ -1,0 +1,417 @@
+{
+  "system": "darwin",
+  "node": "24.22.3",
+  "best": "watchdog",
+  "cases": {
+    "child": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1507
+      },
+      "process group": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1506
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1631
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1571
+      }
+    },
+    "grandchild": {
+      "child only": {
+        "started": 3,
+        "survived": 2,
+        "timedOut": true,
+        "ms": 1506
+      },
+      "process group": {
+        "started": 3,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1505
+      },
+      "group + tag sweep": {
+        "started": 3,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1569
+      },
+      "watchdog": {
+        "started": 3,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1625
+      }
+    },
+    "orphan": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1507
+      },
+      "process group": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1505
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1580
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1675
+      }
+    },
+    "detached": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1508
+      },
+      "process group": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1506
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1597
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1604
+      }
+    },
+    "detached orphan": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1510
+      },
+      "process group": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1510
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1583
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1657
+      }
+    },
+    "detached orphan, environment cleared of the tag": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1505
+      },
+      "process group": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1505
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1568
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1577
+      }
+    },
+    "ignores signals": {
+      "child only": {
+        "started": 1,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1506
+      },
+      "process group": {
+        "started": 1,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1512
+      },
+      "group + tag sweep": {
+        "started": 1,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1567
+      },
+      "watchdog": {
+        "started": 1,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1554
+      }
+    },
+    "keeps spawning": {
+      "child only": {
+        "started": 34,
+        "survived": 33,
+        "timedOut": true,
+        "ms": 1510
+      },
+      "process group": {
+        "started": 35,
+        "survived": 34,
+        "timedOut": true,
+        "ms": 1508
+      },
+      "group + tag sweep": {
+        "started": 30,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 2440
+      },
+      "watchdog": {
+        "started": 34,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1660
+      }
+    },
+    "busy loop": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1525
+      },
+      "process group": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1528
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1633
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1546
+      }
+    },
+    "passes but leaves a server": {
+      "child only": {
+        "started": 1,
+        "survived": 1,
+        "timedOut": false,
+        "ms": 651
+      },
+      "process group": {
+        "started": 1,
+        "survived": 1,
+        "timedOut": false,
+        "ms": 718
+      },
+      "group + tag sweep": {
+        "started": 1,
+        "survived": 0,
+        "timedOut": false,
+        "ms": 760
+      },
+      "watchdog": {
+        "started": 1,
+        "survived": 0,
+        "timedOut": false,
+        "ms": 863
+      }
+    },
+    "python multiprocessing": {
+      "child only": {
+        "started": 3,
+        "survived": 2,
+        "timedOut": true,
+        "ms": 1511
+      },
+      "process group": {
+        "started": 3,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1510
+      },
+      "group + tag sweep": {
+        "started": 3,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1577
+      },
+      "watchdog": {
+        "started": 3,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1554
+      }
+    },
+    "python new session": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1506
+      },
+      "process group": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1514
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1582
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1612
+      }
+    },
+    "python orphan": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1507
+      },
+      "process group": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1517
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1549
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1563
+      }
+    },
+    "python detached orphan": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1513
+      },
+      "process group": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1507
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1587
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1629
+      }
+    },
+    "detached orphan, a system shell": {
+      "child only": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1505
+      },
+      "process group": {
+        "started": 2,
+        "survived": 1,
+        "timedOut": true,
+        "ms": 1508
+      },
+      "group + tag sweep": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1592
+      },
+      "watchdog": {
+        "started": 2,
+        "survived": 0,
+        "timedOut": true,
+        "ms": 1595
+      }
+    }
+  },
+  "Evidry killed mid-run": {
+    "grandchild": {
+      "started": 3,
+      "survived": 0
+    },
+    "detached orphan": {
+      "started": 2,
+      "survived": 0
+    },
+    "python detached orphan": {
+      "started": 2,
+      "survived": 0
+    }
+  },
+  "median ms for an empty command": {
+    "child only": 39,
+    "watchdog": 116
+  },
+  "exit code 3 came through": true,
+  "a normal exit was not counted as a timeout": true
+}

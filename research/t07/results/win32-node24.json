@@ -1,6 +1,6 @@
 {
   "system": "win32",
-  "node": "24.19.0",
+  "node": "24.22.3",
   "best": "job object",
   "cases": {
     "child": {
@@ -8,19 +8,19 @@
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1518
+        "ms": 1526
       },
       "taskkill /T": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1780
+        "ms": 1579
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1532
+        "ms": 1515
       }
     },
     "grandchild": {
@@ -28,19 +28,19 @@
         "started": 3,
         "survived": 0,
         "timedOut": true,
-        "ms": 1519
+        "ms": 1509
       },
       "taskkill /T": {
         "started": 3,
         "survived": 0,
         "timedOut": true,
-        "ms": 1663
+        "ms": 1555
       },
       "job object": {
         "started": 3,
         "survived": 0,
         "timedOut": true,
-        "ms": 1517
+        "ms": 1516
       }
     },
     "orphan": {
@@ -48,19 +48,19 @@
         "started": 1,
         "survived": 0,
         "timedOut": true,
-        "ms": 1530
+        "ms": 1508
       },
       "taskkill /T": {
         "started": 1,
         "survived": 0,
         "timedOut": true,
-        "ms": 1657
+        "ms": 1559
       },
       "job object": {
         "started": 1,
         "survived": 0,
         "timedOut": true,
-        "ms": 1515
+        "ms": 1514
       }
     },
     "detached": {
@@ -68,19 +68,19 @@
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1523
+        "ms": 1510
       },
       "taskkill /T": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1647
+        "ms": 1562
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1517
+        "ms": 1508
       }
     },
     "detached orphan": {
@@ -88,19 +88,19 @@
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1520
+        "ms": 1508
       },
       "taskkill /T": {
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1645
+        "ms": 1567
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1521
+        "ms": 1516
       }
     },
     "detached orphan, environment cleared of the tag": {
@@ -108,19 +108,19 @@
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1526
+        "ms": 1508
       },
       "taskkill /T": {
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1646
+        "ms": 1554
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1520
+        "ms": 1510
       }
     },
     "ignores signals": {
@@ -128,19 +128,19 @@
         "started": 1,
         "survived": 0,
         "timedOut": true,
-        "ms": 1518
+        "ms": 1508
       },
       "taskkill /T": {
         "started": 1,
         "survived": 0,
         "timedOut": true,
-        "ms": 1658
+        "ms": 1552
       },
       "job object": {
         "started": 1,
         "survived": 0,
         "timedOut": true,
-        "ms": 1516
+        "ms": 1510
       }
     },
     "keeps spawning": {
@@ -148,19 +148,19 @@
         "started": 32,
         "survived": 31,
         "timedOut": true,
-        "ms": 1515
+        "ms": 1522
       },
       "taskkill /T": {
-        "started": 36,
+        "started": 34,
         "survived": 2,
         "timedOut": true,
-        "ms": 1721
+        "ms": 1623
       },
       "job object": {
         "started": 30,
         "survived": 0,
         "timedOut": true,
-        "ms": 1531
+        "ms": 1530
       }
     },
     "busy loop": {
@@ -168,19 +168,19 @@
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1527
+        "ms": 1510
       },
       "taskkill /T": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1668
+        "ms": 1558
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1522
+        "ms": 1509
       }
     },
     "passes but leaves a server": {
@@ -188,19 +188,19 @@
         "started": 1,
         "survived": 1,
         "timedOut": false,
-        "ms": 677
+        "ms": 653
       },
       "taskkill /T": {
         "started": 1,
         "survived": 1,
         "timedOut": false,
-        "ms": 803
+        "ms": 708
       },
       "job object": {
         "started": 1,
         "survived": 0,
         "timedOut": false,
-        "ms": 725
+        "ms": 708
       }
     },
     "python multiprocessing": {
@@ -208,19 +208,19 @@
         "started": 3,
         "survived": 2,
         "timedOut": true,
-        "ms": 1517
+        "ms": 1514
       },
       "taskkill /T": {
         "started": 3,
         "survived": 0,
         "timedOut": true,
-        "ms": 1634
+        "ms": 1558
       },
       "job object": {
         "started": 3,
         "survived": 0,
         "timedOut": true,
-        "ms": 1520
+        "ms": 1509
       }
     },
     "python new session": {
@@ -228,19 +228,19 @@
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1522
+        "ms": 1511
       },
       "taskkill /T": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1640
+        "ms": 1564
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1519
+        "ms": 1518
       }
     },
     "python orphan": {
@@ -254,13 +254,13 @@
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1651
+        "ms": 1552
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1516
+        "ms": 1509
       }
     },
     "python detached orphan": {
@@ -268,19 +268,19 @@
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1519
+        "ms": 1507
       },
       "taskkill /T": {
         "started": 2,
         "survived": 1,
         "timedOut": true,
-        "ms": 1657
+        "ms": 1565
       },
       "job object": {
         "started": 2,
         "survived": 0,
         "timedOut": true,
-        "ms": 1534
+        "ms": 1508
       }
     }
   },
@@ -299,8 +299,8 @@
     }
   },
   "median ms for an empty command": {
-    "child only": 45,
-    "job object": 98
+    "child only": 40,
+    "job object": 88
   },
   "exit code 3 came through": true,
   "a normal exit was not counted as a timeout": true
