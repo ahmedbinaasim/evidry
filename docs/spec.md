@@ -183,6 +183,25 @@ Committed state, one file per feature, holds only what cannot be worked out agai
 | `planted_bugs_per_function` | 20 |
 | `keep_logs` | 20 |
 
+Shapes, settled while building the loader ([T09](https://github.com/ahmedbinaasim/evidry/issues/31)):
+
+```yaml
+projects:                      # at least one
+  - path: .                    # inside the repository
+    language: typescript       # typescript, javascript or python
+    test_runner: vitest        # vitest or jest; pytest for python
+model:
+  provider: anthropic          # anthropic, openai, google or openai-compatible
+  name: claude-haiku-5-5
+  # base_url: http://127.0.0.1:11434/v1   # needed for openai-compatible
+prices:
+  my-model: { input_usd_per_million: 1, output_usd_per_million: 5 }
+network: off                   # off or on
+env: [DATABASE_URL]            # variable names only
+```
+
+`exclude` adds to the built-in list of secret files and cannot remove from it. `prices` adds to or overrides the shipped table.
+
 ## 11. Safe running
 
 Applies to every test Evidry runs, including existing tests and those run by `report`.
