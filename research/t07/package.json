@@ -1,0 +1,8 @@
+{
+  "name": "evidry-t07",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "koffi": "3.4.0"
+  }
+}
