@@ -235,6 +235,12 @@ Written in TypeScript. The core is a library; the command line is a layer over i
 
 Plugins report facts; the core decides. All are built in and the boundary is internal. Every plugin passes one shared set of checks against a sample project, and a written guide explains how to add one.
 
+Settled while defining the boundary ([T15](https://github.com/ahmedbinaasim/evidry/issues/37)):
+
+- Dependencies are installed by the safe runner (section 11), which is given the projects; language plugins do not install them.
+- A language plugin reports every function with its first and last line. The core works out which of them a branch changed.
+- A plugin works only in the temporary copy and starts code only through the safe runner.
+
 ## 14. Distribution and website
 
 - npm package `evidry`; Python users install Node. `npm install -g evidry`, with `npx` as an alternative.
