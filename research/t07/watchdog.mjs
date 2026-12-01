@@ -1,8 +1,9 @@
 // T07 throwaway, Linux and macOS: runs the command and cleans up when the command ends or
 // when stdin closes, which happens on a time limit and also if Evidry itself dies.
 import { execFileSync, spawn } from 'node:child_process';
-import { createReadStream, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { Socket } from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const [tag, command, ...args] = process.argv.slice(2);
@@ -72,7 +73,7 @@ async function cleanUp(code) {
 child.on('error', () => process.exit(127));
 child.on('exit', (code) => cleanUp(code ?? 1));
 // Pipe from Evidry. It carries nothing; closing it means "kill everything".
-const lifeline = createReadStream(null, { fd: 3 });
+const lifeline = new Socket({ fd: 3, readable: true, writable: false });
 lifeline.on('data', () => {});
 lifeline.on('end', () => cleanUp(124));
 lifeline.on('error', () => cleanUp(124));

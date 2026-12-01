@@ -109,7 +109,8 @@ for (const method of ['child only', BEST]) {
 }
 
 // Exit codes must still come through.
-const code = (await METHODS[BEST](process.execPath, ['-e', 'process.exit(3)'], { limit: 10_000, env: process.env })).code;
+const normal = await METHODS[BEST](process.execPath, ['-e', 'process.exit(3)'], { limit: 10_000, env: process.env });
+const code = normal.code;
 
 const report = {
   system: process.platform,
@@ -119,9 +120,10 @@ const report = {
   'Evidry killed mid-run': killed,
   'median ms for an empty command': cost,
   'exit code 3 came through': code === 3,
+  'a normal exit was not counted as a timeout': !normal.timedOut,
 };
 mkdirSync(here('./results/'), { recursive: true });
 writeFileSync(here(`./results/${process.platform}-node${process.versions.node.split('.')[0]}.json`), `${JSON.stringify(report, null, 2)}\n`);
 console.log(JSON.stringify({ cost, exitCode: code }, null, 2));
-if (Object.values(table).some((row) => row[BEST].survived)) console.log('best method left survivors');
+if (normal.timedOut || code !== 3) throw new Error('a normal exit did not come through');
 rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
