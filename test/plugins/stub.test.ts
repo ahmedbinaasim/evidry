@@ -40,6 +40,7 @@ const fixture: Fixture = {
     setupError:
       "describe('s', () => {\n  beforeEach(() => { throw new Error('no setup'); });\n  it('never starts', () => {});\n});\n",
     loop: "it('loops', () => { for (;;); });\n",
+    hang: "it('hangs', () => new Promise(() => {}), 300);\n",
     strong: `${head}
 it('charges each night', () => expect(price(room, '2027-03-01', '2027-03-04')).toBe(30000));
 it('charges eight nights', () => expect(price(room, '2027-03-01', '2027-03-09')).toBe(72000));

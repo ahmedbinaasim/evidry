@@ -18,8 +18,8 @@ global.describe = (name, body) => {
   hooks.length = before;
   prefix.pop();
 };
-global.it = global.test = (name, body) =>
-  registered.push({ name, id: [...prefix, name].join(' > '), body, hooks: [...hooks] });
+global.it = global.test = (name, body, limit = 5000) =>
+  registered.push({ name, id: [...prefix, name].join(' > '), body, limit, hooks: [...hooks] });
 global.beforeEach = (hook) => hooks.push(hook);
 global.expect = (actual) => {
   const throws = () => {
@@ -42,28 +42,41 @@ global.expect = (actual) => {
   };
 };
 
-for (const file of files) {
-  registered = [];
-  prefix = [];
-  hooks = [];
-  try {
-    require(resolve(file));
-  } catch (error) {
-    report.loadErrors.push({ file, message: String(error.message) });
-    continue;
-  }
-  for (const { name, id, body, hooks: setup } of registered) {
-    const result = { id: `${file}::${id}`, file, name, outcome: 'passed' };
-    let stage = 'error';
-    try {
-      for (const hook of setup) hook();
-      stage = 'failed';
-      body();
-    } catch (error) {
-      result.outcome = stage;
-      result.failure = { message: String(error.message), assertion: error instanceof AssertionError };
-    }
-    report.tests.push(result);
-  }
+/** Waits for a test that returns a promise, up to its own time limit. */
+function within(limit, value) {
+  if (typeof value?.then !== 'function') return value;
+  return new Promise((done, failed) => {
+    const timer = setTimeout(() => failed(Object.assign(new Error('timed out'), { timedOut: true })), limit);
+    value.then(done, failed).finally(() => clearTimeout(timer));
+  });
 }
-writeFileSync(out, JSON.stringify(report));
+
+async function main() {
+  for (const file of files) {
+    registered = [];
+    prefix = [];
+    hooks = [];
+    try {
+      require(resolve(file));
+    } catch (error) {
+      report.loadErrors.push({ file, message: String(error.message) });
+      continue;
+    }
+    for (const { name, id, body, limit, hooks: setup } of registered) {
+      const result = { id: `${file}::${id}`, file, name, outcome: 'passed' };
+      let stage = 'error';
+      try {
+        for (const hook of setup) hook();
+        stage = 'failed';
+        await within(limit, body());
+      } catch (error) {
+        result.outcome = error.timedOut ? 'timeout' : stage;
+        result.failure = { message: String(error.message), assertion: error instanceof AssertionError };
+      }
+      report.tests.push(result);
+    }
+  }
+  writeFileSync(out, JSON.stringify(report));
+}
+
+main();

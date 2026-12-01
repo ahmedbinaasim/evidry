@@ -38,6 +38,8 @@ export interface Fixture {
     setupError: string;
     /** A test that loops for ever. */
     loop: string;
+    /** One test, "hangs", that waits for ever under a time limit of its own, below a second. */
+    hang: string;
     /** Tests of `target` that check its results closely, and one that hardly checks at all. */
     strong: string;
     weak: string;
@@ -133,6 +135,15 @@ export const runnerChecks: Check<TestRunnerPlugin>[] = [
       const file = write(on, testPath(fixture, 'setup'), fixture.tests.setupError);
       const report = await plugin.run(on, { files: [file] });
       expect(byName(report)).toEqual({ 'never starts': 'error' });
+    },
+  },
+  {
+    name: 'reports one test over its own time limit as a timeout, not as a failed test',
+    async run(plugin, { fixture, session }) {
+      const on = session();
+      const file = write(on, testPath(fixture, 'hang'), fixture.tests.hang);
+      const report = await plugin.run(on, { files: [file] });
+      expect(byName(report)).toEqual({ hangs: 'timeout' });
     },
   },
   {

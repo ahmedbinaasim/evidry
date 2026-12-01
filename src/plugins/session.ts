@@ -8,6 +8,10 @@ export interface Session {
   project: Project;
   /** The project folder inside the copy. Plugins read and change files here, nowhere else. */
   dir: string;
+  /** The whole copy. */
+  root: string;
+  /** True when tests run in a container, whose installed packages are not in the copy. */
+  contained: boolean;
   /** The Node executable to give the runner. */
   node: string;
   /** The Python interpreter to give the runner, for Python projects. */
@@ -44,6 +48,8 @@ export function createSession(
   return {
     project,
     dir: resolve(copy.dir, project.path),
+    root: copy.dir,
+    contained,
     node: contained ? 'node' : process.execPath,
     python,
     run: (test) =>
