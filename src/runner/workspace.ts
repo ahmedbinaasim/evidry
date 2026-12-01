@@ -7,7 +7,6 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
-  readlinkSync,
   realpathSync,
   rmSync,
   statSync,
@@ -101,9 +100,14 @@ export function createWorkspace(repository: string, options: WorkspaceOptions): 
         continue;
       }
       if (entry.isSymbolicLink()) {
-        const real = resolve(dirname(source), readlinkSync(source));
+        // The real path: a link may have been written through an alias of the repository.
+        let real: string;
+        try {
+          real = realpathSync.native(source);
+        } catch {
+          continue; // leads nowhere
+        }
         const inRepository = isInside(root, real) && !slashes(relative(root, real)).split('/').includes('node_modules');
-        if (!existsSync(real)) continue;
         if (inRepository) link(join(dir, relative(root, real)), target);
         else if (statSync(real).isDirectory()) link(real, target);
         else copyFileSync(real, target);

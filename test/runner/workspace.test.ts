@@ -83,6 +83,20 @@ describe('the temporary copy', () => {
     expect(read(root, 'packages/money/index.js')).toBe('money');
   });
 
+  it('points a repository package at the copy even when its link goes through an alias', () => {
+    const root = folder({ 'packages/money/index.js': 'money' });
+    const alias = join(folder(), 'alias');
+    linkFolder(root, alias);
+    mkdirSync(join(root, 'node_modules'));
+    linkFolder(join(alias, 'packages', 'money'), join(root, 'node_modules', 'money'));
+
+    const copy = createWorkspace(alias, { exclude, linkModules: true });
+    writeFileSync(join(copy.dir, 'packages/money/index.js'), 'planted');
+    expect(read(copy.dir, 'node_modules/money/index.js')).toBe('planted');
+    copy.dispose();
+    expect(read(root, 'packages/money/index.js')).toBe('money');
+  });
+
   it('leaves installed packages out when a container has its own', () => {
     const root = folder({ 'node_modules/dep/index.js': 'dep' });
     const copy = createWorkspace(root, { exclude, linkModules: false });
