@@ -6,6 +6,9 @@
 #   EVIDRY_JOB_FILE  the program to start (a full path)
 #   EVIDRY_JOB_LINE  its arguments, already quoted
 #   EVIDRY_JOB_EXIT  a file to write its exit code to
+#   EVIDRY_JOB_ENV   the whole environment of the command, as JSON
+# This process itself runs with the user's normal environment: with an empty home it would
+# rebuild its module cache on every start, which takes seconds.
 $ErrorActionPreference = 'Stop'
 # No "preparing modules" messages in the test's error output.
 $ProgressPreference = 'SilentlyContinue'
@@ -24,7 +27,8 @@ if ([IntPtr]::Size -ne 8) { Fail 126 'Running tests without a container needs 64
 $file = $env:EVIDRY_JOB_FILE
 $line = $env:EVIDRY_JOB_LINE
 $done = $env:EVIDRY_JOB_EXIT
-Remove-Item Env:EVIDRY_JOB_FILE, Env:EVIDRY_JOB_LINE, Env:EVIDRY_JOB_EXIT
+$variables = $env:EVIDRY_JOB_ENV | ConvertFrom-Json
+Remove-Item Env:EVIDRY_JOB_FILE, Env:EVIDRY_JOB_LINE, Env:EVIDRY_JOB_EXIT, Env:EVIDRY_JOB_ENV
 
 $assembly = [System.Reflection.Emit.AssemblyBuilder]::DefineDynamicAssembly(
   (New-Object System.Reflection.AssemblyName('EvidryJob')), 'Run')
@@ -62,6 +66,9 @@ $info = New-Object System.Diagnostics.ProcessStartInfo
 $info.FileName = $file
 $info.Arguments = $line
 $info.UseShellExecute = $false
+# Exactly the given environment, nothing of this process's own.
+$info.EnvironmentVariables.Clear()
+foreach ($variable in $variables.PSObject.Properties) { $info.EnvironmentVariables[$variable.Name] = [string]$variable.Value }
 $code = 127
 try {
   $process = [System.Diagnostics.Process]::Start($info)

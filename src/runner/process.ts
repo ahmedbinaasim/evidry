@@ -109,8 +109,15 @@ function runInJob({ command, args, cwd, env, timeoutMs }: Options): Promise<RunR
     ['-NoLogo', '-NoProfile', '-NonInteractive', '-OutputFormat', 'Text', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
     {
       cwd,
-      // The work goes in the environment, which the script clears before starting the command.
-      env: { ...env, EVIDRY_JOB_FILE: program, EVIDRY_JOB_LINE: quoteArguments(args), EVIDRY_JOB_EXIT: exitFile },
+      // PowerShell starts with the normal environment and gives the command only `env`. The work
+      // goes in variables too, which the script clears before starting the command.
+      env: {
+        ...process.env,
+        EVIDRY_JOB_FILE: program,
+        EVIDRY_JOB_LINE: quoteArguments(args),
+        EVIDRY_JOB_EXIT: exitFile,
+        EVIDRY_JOB_ENV: JSON.stringify(env),
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     },
