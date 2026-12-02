@@ -125,6 +125,33 @@ Every case is proposed until a person approves it. Approved or hand-edited cases
 
 A case never confirms a rule on its own. Manual test runs and their results are not tracked.
 
+### Shapes of the rules and cases files
+
+Settled while building the readers and writers ([T10](https://github.com/ahmedbinaasim/evidry/issues/32)):
+
+```markdown
+## CASE-7: Discount above 100 percent is capped
+Rules: CHK-4
+Status: proposed
+Type: boundary
+Depends on: CHK-9
+
+Preconditions:
+- A cart with one item priced 1000 cents.
+
+Steps:
+1. Apply a discount code worth 150 percent.
+2. Open the payment page.
+
+Expected: The total shown is 0 cents.
+```
+
+- A rule that contradicts another has a line `Conflicts: CHK-5, CHK-9` under its `Status`. `Depends on` lists the unapproved rules a case was written against.
+- A `Status` that is not `proposed`, `approved` or `retired` (a typo) stops Evidry, as do merge conflict markers and an ID used twice, in one file or in two. A rule without a `Status` counts as proposed, with a warning.
+- Anything else in the files, such as notes, other sections and spacing, is kept as it is. Every change reads the file again just before writing it and replaces the whole file in one step, so an edit made while Evidry was working is kept. New lines use the file's own line endings.
+- Feature names, which become file names, use lowercase letters, digits and dashes only.
+- A marker sits on the line above the test it belongs to, and may list several rules: `// evidry: CHK-1, CHK-2`.
+
 ## 7. `unit`
 
 1. **Baseline.** Run the existing tests. Failing and flaky ones are left out of every comparison and listed. A project with no tests starts from nothing.

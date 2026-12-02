@@ -2,12 +2,13 @@
 // that does not gets Evidry's pinned copy from Evidry's cache, put on the path of the run only.
 // The project's Python environment is never changed (spec section 14).
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { RunnerError } from '../../runner/errors.js';
 import type { Session } from '../session.js';
-import { cacheFolder } from '../tools.js';
+import { cacheFolder, INSTALLED, publish } from '../tools.js';
 
 export const COVERAGE = '7.17.5';
 
@@ -48,10 +49,10 @@ export async function coveragePath(session: Session): Promise<string | undefined
   }
   const folder = join(cacheFolder(), 'tools', `coverage-${COVERAGE}-${where}`);
   const target = join(folder, 'packages');
-  if (existsSync(join(target, '.evidry-installed'))) return target;
+  if (existsSync(join(target, INSTALLED))) return target;
 
   // Installed beside the final place and then moved, so a broken install is never reused.
-  const partial = `${folder}.${process.pid}.partial`;
+  const partial = `${folder}.${randomUUID()}.partial`;
   rmSync(partial, { recursive: true, force: true });
   mkdirSync(join(partial, 'packages'), { recursive: true });
   try {
@@ -63,9 +64,8 @@ export async function coveragePath(session: Session): Promise<string | undefined
       ],
       { cwd: partial, encoding: 'utf8' },
     );
-    writeFileSync(join(partial, 'packages', '.evidry-installed'), '');
-    rmSync(folder, { recursive: true, force: true });
-    renameSync(partial, folder);
+    writeFileSync(join(partial, 'packages', INSTALLED), '');
+    publish(partial, folder, 'packages');
   } catch (error) {
     rmSync(partial, { recursive: true, force: true });
     const text = ((error as { stderr?: string }).stderr ?? (error as Error).message).slice(-800);
