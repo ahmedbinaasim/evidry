@@ -129,6 +129,8 @@ export function planImage(repository: string, settings: Settings): ImagePlan {
   const work = (dir: string) => posix.join('/work', dir);
   const lines = [
     `FROM ${NODE_IMAGE}`,
+    // StrykerJS stops the processes it starts with `ps`, which the slim image does not have.
+    'RUN apt-get update && apt-get install -y --no-install-recommends procps && rm -rf /var/lib/apt/lists/*',
     `COPY --from=${UV_IMAGE} /uv /usr/local/bin/uv`,
     'ENV UV_PYTHON_INSTALL_DIR=/opt/evidry/python UV_PYTHON_PREFERENCE=only-managed UV_LINK_MODE=copy',
     'RUN mkdir -p /work /opt/evidry/venv',
