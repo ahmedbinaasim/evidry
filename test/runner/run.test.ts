@@ -158,6 +158,16 @@ describe('what is asked for must be available', () => {
     );
   });
 
+  it('refuses the variable that api_key_env names, too, if it is listed in env', async () => {
+    const yaml = [
+      'isolation: none',
+      'env: [MY_PROXY_KEY]',
+      'model: { provider: anthropic, name: m, api_key_env: my_proxy_key }',
+      '',
+    ].join('\n');
+    await expect(createRunner(root(), settings(yaml))).rejects.toThrow(/model key/);
+  });
+
   it('refuses a model key listed in env', async () => {
     await expect(createRunner(root(), settings('isolation: none\nenv: [openai_api_key]\n'))).rejects.toThrow(
       /model key/,

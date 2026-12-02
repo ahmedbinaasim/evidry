@@ -55,6 +55,8 @@ const model = z
     provider: z.enum(['anthropic', 'openai', 'google', 'openai-compatible']),
     name: text,
     base_url: z.url({ protocol: /^https?$/ }).optional(),
+    // The name of the environment variable that holds the key. The key itself is never in the file.
+    api_key_env: z.string().regex(/^[A-Za-z_]\w*$/, 'must be a variable name').optional(),
   })
   .refine((value) => value.provider !== 'openai-compatible' || value.base_url !== undefined, {
     path: ['base_url'],
