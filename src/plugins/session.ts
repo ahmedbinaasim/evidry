@@ -37,12 +37,16 @@ export function createSession(
   runner: Runner,
   copy: Workspace,
   project: Project,
+  /** A particular interpreter, instead of looking for one. */
+  interpreter?: string,
 ): Session {
   const contained = runner.isolation === 'container';
   let python: string | undefined;
   if (project.language === 'python') {
     // In a user's own image there is no list of interpreters, so it must be on the path.
-    python = contained ? (runner.python[project.path] ?? 'python') : findPython(repository, project.path);
+    python =
+      interpreter ??
+      (contained ? (runner.python[project.path] ?? 'python') : findPython(repository, project.path));
   }
   const within = (path: string) => join(project.path, path).replaceAll('\\', '/');
   return {

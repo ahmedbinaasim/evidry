@@ -34,6 +34,7 @@ const fixture: Fixture = {
   ],
   target: 'price',
   context: ['src/dates.js', 'test/booking.test.js'],
+  names: { holds: 'holds', broken: 'broken', neverStarts: 'never starts', hangs: 'hangs' },
   tests: {
     assertion: "it('holds', () => expect(1).toBe(1));\nit('broken', () => expect(1).toBe(2));\n",
     syntaxError: 'it(\n',

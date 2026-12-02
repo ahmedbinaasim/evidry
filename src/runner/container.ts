@@ -109,6 +109,8 @@ export async function runInContainer(run: ContainerRun): Promise<RunResult> {
     '--workdir', posix.join('/work', run.cwd),
     ...(run.network ? [] : ['--network', 'none']),
     '--env', 'CI=true',
+    // A planted change must never be hidden by compiled code kept from before.
+    '--env', 'PYTHONDONTWRITEBYTECODE=1',
     ...Object.keys(run.env).flatMap((name) => ['--env', name]),
     ...(run.built
       ? // A second limit inside the container, in case Evidry dies and cannot kill it.
