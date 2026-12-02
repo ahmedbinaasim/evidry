@@ -22,9 +22,13 @@ export const fixture: Fixture = {
   ),
   existingTestFile: 'test/checkout.test.ts',
   sourceFile: 'src/checkout.ts',
-  functions: [{ name: 'total', startLine: 12, endLine: 14 }],
+  functions: [
+    { name: 'shipping', startLine: 7, endLine: 10 },
+    { name: 'total', startLine: 12, endLine: 14 },
+    { name: 'formatCents', startLine: 16, endLine: 18 },
+  ],
   target: 'total',
-  context: [],
+  context: ['src/cart.ts', 'test/checkout.test.ts'],
   tests: {
     assertion: `${head}it('holds', () => expect(1).toBe(1));\nit('broken', () => expect(1).toBe(2));\n`,
     syntaxError: `${head}it(\n`,

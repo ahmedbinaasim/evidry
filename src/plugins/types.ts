@@ -103,6 +103,8 @@ export interface PlantRequest {
   /** The tests that are asked whether they notice each bug. */
   testFiles: string[];
   limitPerFunction: number;
+  /** For the whole run, which can take long. */
+  timeoutSeconds?: number;
 }
 
 export interface LanguagePlugin {

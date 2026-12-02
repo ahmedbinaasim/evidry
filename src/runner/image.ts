@@ -10,6 +10,7 @@ import { createWorkspace } from './workspace.js';
 const NODE_IMAGE = 'node:24.19.0-bookworm-slim';
 const UV_IMAGE = 'ghcr.io/astral-sh/uv:0.13.10';
 const POETRY = 'poetry==2.5.2';
+export const STRYKER = '10.1.1';
 const PYTEST_COV = 'pytest-cov==7.1.0';
 const DEFAULT_PYTHON = '3.12';
 
@@ -128,6 +129,8 @@ export function planImage(repository: string, settings: Settings): ImagePlan {
   const work = (dir: string) => posix.join('/work', dir);
   const lines = [
     `FROM ${NODE_IMAGE}`,
+    // StrykerJS stops the processes it starts with `ps`, which the slim image does not have.
+    'RUN apt-get update && apt-get install -y --no-install-recommends procps && rm -rf /var/lib/apt/lists/*',
     `COPY --from=${UV_IMAGE} /uv /usr/local/bin/uv`,
     'ENV UV_PYTHON_INSTALL_DIR=/opt/evidry/python UV_PYTHON_PREFERENCE=only-managed UV_LINK_MODE=copy',
     'RUN mkdir -p /work /opt/evidry/venv',
@@ -157,6 +160,12 @@ export function planImage(repository: string, settings: Settings): ImagePlan {
           'mkdir -p node_modules/.evidry node_modules/@vitest && ' +
           `cp -R /opt/evidry/jscov${i}/node_modules node_modules/.evidry/ && ` +
           'ln -s ../.evidry/node_modules/@vitest/coverage-v8 node_modules/@vitest/coverage-v8; fi',
+        // StrykerJS with the plugin for the project's test runner, for planting bugs.
+        `RUN cd ${work(dir)} && for r in vitest jest; do if [ -f node_modules/$r/package.json ]; then ` +
+          `npm install --no-audit --no-fund --legacy-peer-deps --ignore-scripts --prefix /opt/evidry/stryker-$r${i} ` +
+          `@stryker-mutator/core@${STRYKER} @stryker-mutator/$r-runner@${STRYKER} && ` +
+          'mkdir -p node_modules/.evidry/stryker && ' +
+          `cp -R /opt/evidry/stryker-$r${i}/node_modules node_modules/.evidry/stryker/; fi; done`,
       );
     });
 
