@@ -1,6 +1,7 @@
 // Tools Evidry brings (the coverage package, StrykerJS): installed once into Evidry's own
 // cache, and attached to the temporary copy only. Nothing is written into the user's folders.
 import { exec } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -24,6 +25,30 @@ export function modulesWith(session: Session, name: string): string | undefined 
   return undefined;
 }
 
+/** A folder of this name inside an install means the install finished. */
+export const INSTALLED = '.evidry-installed';
+
+/**
+ * Puts a finished install where others will find it. If another run finished the same install
+ * first, theirs stays, since it may be in use, and this one is thrown away.
+ */
+export function publish(partial: string, folder: string, inside: string): void {
+  const done = (where: string) => existsSync(join(where, inside, INSTALLED));
+  if (done(folder)) {
+    rmSync(partial, { recursive: true, force: true });
+    return;
+  }
+  // Left from an install that did not finish; nothing uses it.
+  rmSync(folder, { recursive: true, force: true });
+  try {
+    renameSync(partial, folder);
+  } catch (error) {
+    // Someone else finished in the meantime.
+    rmSync(partial, { recursive: true, force: true });
+    if (!done(folder)) throw error;
+  }
+}
+
 const EXACT = /^(@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+(-[\w.]+)?$/;
 
 /**
@@ -33,14 +58,14 @@ const EXACT = /^(@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+(-[\w.]+)?$/;
 export async function installCached(key: string, packages: string[]): Promise<string> {
   const folder = join(cacheFolder(), 'tools', key);
   const modules = join(folder, 'node_modules');
-  if (existsSync(join(modules, '.evidry-installed'))) return modules;
+  if (existsSync(join(modules, INSTALLED))) return modules;
 
   // Names and versions were checked, so they are safe in a command line.
   const bad = packages.find((name) => !EXACT.test(name));
   if (bad) throw new RunnerError(`Cannot install ${bad}: it needs an exact version.`);
 
   // Installed beside the final place and then moved, so a broken install is never reused.
-  const partial = `${folder}.${process.pid}.partial`;
+  const partial = `${folder}.${randomUUID()}.partial`;
   rmSync(partial, { recursive: true, force: true });
   mkdirSync(partial, { recursive: true });
   writeFileSync(join(partial, 'package.json'), '{ "private": true }\n');
@@ -49,9 +74,8 @@ export async function installCached(key: string, packages: string[]): Promise<st
       `npm install --legacy-peer-deps --ignore-scripts --no-audit --no-fund ${packages.join(' ')}`,
       { cwd: partial },
     );
-    writeFileSync(join(partial, 'node_modules', '.evidry-installed'), '');
-    rmSync(folder, { recursive: true, force: true });
-    renameSync(partial, folder);
+    writeFileSync(join(partial, 'node_modules', INSTALLED), '');
+    publish(partial, folder, 'node_modules');
   } catch (error) {
     rmSync(partial, { recursive: true, force: true });
     throw new RunnerError(
