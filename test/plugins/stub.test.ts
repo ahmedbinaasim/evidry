@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { createSession, findPython } from '../../src/plugins/session.js';
 import type { LanguagePlugin, TestRunnerPlugin } from '../../src/plugins/types.js';
@@ -135,10 +135,15 @@ describe('the checks catch a plugin that is wrong', () => {
 });
 
 describe('the Python interpreter without a container', () => {
-  it("prefers the project's virtual environment", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("uses EVIDRY_PYTHON, or else the project's virtual environment, or else Python on the path", () => {
+    vi.stubEnv('EVIDRY_PYTHON', '');
     const inside = process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python';
     const root = folder({ [`api/${inside}`]: '' });
     expect(findPython(root, 'api')).toBe(join(root, 'api', inside));
     expect(findPython(folder(), '.')).toMatch(/^python3?$/);
+    vi.stubEnv('EVIDRY_PYTHON', 'my-python');
+    expect(findPython(root, 'api')).toBe('my-python');
   });
 });

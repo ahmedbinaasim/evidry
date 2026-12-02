@@ -57,6 +57,11 @@ export interface TestRunRequest {
   files?: string[];
   coverage?: boolean;
   timeoutSeconds?: number;
+  /**
+   * Python only: folders, relative to the project, that go first on the import path, so that
+   * tests import the code in the copy and not an installed copy of it.
+   */
+  importFirst?: string[];
 }
 
 export interface TestRunnerPlugin {

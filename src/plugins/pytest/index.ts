@@ -43,7 +43,7 @@ export const pytestRunner: TestRunnerPlugin = {
       command: session.python!,
       args: ['-m', 'pytest', '-p', 'evidry_pytest', '-p', 'no:cacheprovider', '-q', ...files],
       env: {
-        PYTHONPATH: [FOLDER, ...(added ? [added] : [])].join(separator),
+        PYTHONPATH: [...(request.importFirst ?? []), FOLDER, ...(added ? [added] : [])].join(separator),
         PYTHONUTF8: '1',
         ...(request.coverage ? { EVIDRY_COVERAGE: '1' } : {}),
       },
