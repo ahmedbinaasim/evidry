@@ -20,8 +20,12 @@ export interface Session {
   run(test: Omit<TestRun, 'cwd'>): Promise<RunResult>;
 }
 
-/** Without a container the project's own virtual environment is used, if it has one. */
+/**
+ * Without a container: the interpreter named in EVIDRY_PYTHON, or else the project's own
+ * virtual environment if it has one, or else Python on the path.
+ */
 export function findPython(repository: string, projectPath: string): string {
+  if (process.env.EVIDRY_PYTHON) return process.env.EVIDRY_PYTHON;
   const inside = process.platform === 'win32' ? ['Scripts', 'python.exe'] : ['bin', 'python'];
   for (const folder of [resolve(repository, projectPath), resolve(repository)]) {
     for (const name of ['.venv', 'venv']) {
