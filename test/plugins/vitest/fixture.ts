@@ -29,6 +29,7 @@ export const fixture: Fixture = {
   ],
   target: 'total',
   context: ['src/cart.ts', 'test/checkout.test.ts'],
+  names: { holds: 'holds', broken: 'broken', neverStarts: 'never starts', hangs: 'hangs' },
   tests: {
     assertion: `${head}it('holds', () => expect(1).toBe(1));\nit('broken', () => expect(1).toBe(2));\n`,
     syntaxError: `${head}it(\n`,

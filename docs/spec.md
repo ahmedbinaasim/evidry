@@ -241,7 +241,7 @@ Settled while defining the boundary ([T15](https://github.com/ahmedbinaasim/evid
 - A language plugin reports every function with its first and last line. The core works out which of them a branch changed.
 - A plugin works only in the temporary copy and starts code only through the safe runner.
 - StrykerJS is given the test files to run, and each must pass in full: it stops when a test fails before any bug is planted. The core therefore names files, not single tests, when it plants bugs.
-- A single test that runs over the test runner's own time limit has the outcome "timeout", which is not a caught bug (found in [T19](https://github.com/ahmedbinaasim/evidry/issues/41)).
+- A single test that runs over the test runner's own time limit has the outcome "timeout", which is not a caught bug (found in [T19](https://github.com/ahmedbinaasim/evidry/issues/41)). pytest has no such limit unless the project uses pytest-timeout, so a test that never ends can only be stopped by the time limit of the whole run ([T17](https://github.com/ahmedbinaasim/evidry/issues/39)).
 
 ## 14. Distribution and website
 
