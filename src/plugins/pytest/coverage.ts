@@ -36,6 +36,8 @@ export async function coveragePath(session: Session): Promise<string | undefined
   if (session.contained || (await hasCoverage(session))) return undefined;
 
   const python = session.python!;
+  // The folder is where Python is run from, so it has to exist on a machine used for the first time.
+  mkdirSync(cacheFolder(), { recursive: true });
   const where = await output(
     python,
     ['-c', 'import sys, sysconfig; print(f"{sys.version_info[0]}.{sys.version_info[1]}-{sysconfig.get_platform()}")'],
