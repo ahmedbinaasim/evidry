@@ -1,13 +1,14 @@
 // Running a command with a time limit that kills everything it started, without a container.
-// Windows uses a job object; Linux and macOS use a watchdog process (found in T07).
+// Windows uses a job object, made by PowerShell; Linux and macOS use a watchdog process (T07).
 import { type ChildProcess, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import type { Writable } from 'node:stream';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { capture } from './capture.js';
 import { RunnerError } from './errors.js';
+import { findExecutable, isBatchFile, quoteArguments } from './windows.js';
 
 export interface Command {
   /** An executable. On Windows not a .cmd or .bat file: run `node` with the script instead. */
@@ -73,69 +74,57 @@ function finish(child: ChildProcess, timeoutMs: number, stop: () => void): Promi
   });
 }
 
-interface JobFunctions {
-  create(security: null, name: null): unknown;
-  set(job: unknown, kind: number, info: Buffer, length: number): boolean;
-  open(access: number, inherit: boolean, pid: number): unknown;
-  assign(job: unknown, process: unknown): boolean;
-  terminate(job: unknown, code: number): boolean;
-  close(handle: unknown): boolean;
-}
+const POWERSHELL = join(
+  process.env.SystemRoot ?? 'C:\\Windows',
+  'System32',
+  'WindowsPowerShell',
+  'v1.0',
+  'powershell.exe',
+);
 
-let functions: JobFunctions | undefined;
+const notRun = (stderr: string): RunResult => ({
+  timedOut: false,
+  outOfMemory: false,
+  code: 127,
+  stdout: '',
+  stderr,
+  durationMs: 0,
+});
 
-function jobFunctions(): JobFunctions {
-  if (functions) return functions;
-  if (process.arch !== 'x64' && process.arch !== 'arm64') {
-    throw new RunnerError('Running tests without a container needs 64-bit Windows.');
-  }
-  try {
-    const koffi = createRequire(import.meta.url)('koffi') as typeof import('koffi');
-    const kernel = koffi.load('kernel32.dll');
-    functions = {
-      create: kernel.func('void* __stdcall CreateJobObjectW(void*, void*)'),
-      set: kernel.func('bool __stdcall SetInformationJobObject(void*, int, void*, uint32)'),
-      open: kernel.func('void* __stdcall OpenProcess(uint32, bool, uint32)'),
-      assign: kernel.func('bool __stdcall AssignProcessToJobObject(void*, void*)'),
-      terminate: kernel.func('bool __stdcall TerminateJobObject(void*, uint32)'),
-      close: kernel.func('bool __stdcall CloseHandle(void*)'),
-    } as unknown as JobFunctions;
-  } catch (error) {
-    throw new RunnerError(
-      `Evidry cannot control the processes tests start, so it will not run them: ${(error as Error).message}`,
-    );
-  }
-  return functions;
-}
-
+/**
+ * Windows: PowerShell puts itself in a job object and then starts the command, so everything
+ * the command starts is in the job. See runtime/windows-job.ps1.
+ */
 function runInJob({ command, args, cwd, env, timeoutMs }: Options): Promise<RunResult> {
-  const job = jobFunctions();
-  const handle = job.create(null, null);
-  const limits = Buffer.alloc(144); // JOBOBJECT_EXTENDED_LIMIT_INFORMATION, 64-bit
-  limits.writeUInt32LE(0x2000, 16); // kill everything when the job is closed; no breaking away
-  if (!handle || !job.set(handle, 9, limits, limits.length)) {
-    throw new RunnerError('Windows would not create a job object for the test run.');
+  const program = findExecutable(command, env);
+  if (!program) return Promise.resolve(notRun(`${command} was not found on the path.\n`));
+  if (isBatchFile(program)) {
+    return Promise.resolve(notRun(`${program} is a batch file: run node with its script instead.\n`));
   }
-  const child = spawn(process.execPath, [runtime('launcher.mjs'), command, ...args], {
-    cwd,
-    env,
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
-  const opened = child.pid ? job.open(0x101, false, child.pid) : null; // set quota, terminate
-  if (!opened || !job.assign(handle, opened)) {
-    child.kill('SIGKILL');
-    job.close(handle);
-    throw new RunnerError('Windows would not put the test run in a job object.');
-  }
-  job.close(opened);
-  (child.stdin as Writable).end('go\n');
 
-  let open = true;
-  return finish(child, timeoutMs, () => {
-    if (!open) return;
-    open = false;
-    job.terminate(handle, 1);
-    job.close(handle);
+  const exitFile = join(env.TEMP ?? tmpdir(), `evidry-exit-${randomUUID()}`);
+  const script = readFileSync(runtime('windows-job.ps1'), 'utf8');
+  const child = spawn(
+    POWERSHELL,
+    ['-NoLogo', '-NoProfile', '-NonInteractive', '-OutputFormat', 'Text', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
+    {
+      cwd,
+      // The work goes in the environment, which the script clears before starting the command.
+      env: { ...env, EVIDRY_JOB_FILE: program, EVIDRY_JOB_LINE: quoteArguments(args), EVIDRY_JOB_EXIT: exitFile },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
+    },
+  );
+  // Stopping PowerShell closes the job, which stops everything in it.
+  const result = finish(child, timeoutMs, () => child.kill());
+  return result.then((run) => {
+    let code: number | null = run.code;
+    if (!run.timedOut) {
+      if (existsSync(exitFile)) code = Number(readFileSync(exitFile, 'utf8'));
+      else if (run.code === 126) throw new RunnerError(`The test run could not be controlled: ${run.stderr.trim()}`);
+    }
+    rmSync(exitFile, { force: true });
+    return { ...run, code: run.timedOut ? null : code };
   });
 }
 
