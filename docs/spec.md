@@ -188,6 +188,13 @@ Committed state, one file per feature, holds only what cannot be worked out agai
 
 `evidry/local/` holds each person's consent to send data, the request logs of the last 20 runs (configurable) and the latest results. Results are saved as a versioned, machine-readable file. State files carry a format version too **[C7]**.
 
+Settled while building the state files ([T11](https://github.com/ahmedbinaasim/evidry/issues/33)):
+
+- A fingerprint ignores spacing, line endings and a leading byte order mark; any changed letter counts.
+- Each approved rule remembers its **confirmations** (the test, the change that was planted, the date) and its **checks** by people, each with the rule's wording and the functions it relied on, as fingerprints. If the wording changes, those marks stop counting and the rule is **stale**; if only a function changed, the rule stays confirmed and is flagged "code changed since" until a later run records the new code. A `Checked:` line a person wrote by hand counts at once and is recorded on the next run.
+- A case remembers how the rules it names were worded; it is stale when one is reworded or gone.
+- A state file that has merge conflict markers, is not valid JSON, writes a key twice, has an unknown or malformed entry, or is of a newer format stops Evidry with the reason; it is never repaired or replaced. The same goes for a rule, case or test remembered in two features. Files are written with keys in order and one value to a line, so two branches that remembered different things merge without a conflict.
+
 ## 10. Settings
 
 `evidry.yaml` holds every setting and no secrets. An unrecognised setting stops the run. Key names and defaults are **[C8]**:
