@@ -29,8 +29,12 @@ const BASIC = [
 
 type Variables = Record<string, string | undefined>;
 
-export function refuseModelKeys(names: readonly string[]): void {
-  const key = names.find((name) => MODEL_KEY_VARIABLES.includes(name.toUpperCase()));
+/** Names a user listed in `env` that hold a model key, including the one `api_key_env` names. */
+export function refuseModelKeys(names: readonly string[], also: readonly (string | undefined)[] = []): void {
+  const keys = [...MODEL_KEY_VARIABLES, ...also.filter((name): name is string => name !== undefined)].map((name) =>
+    name.toUpperCase(),
+  );
+  const key = names.find((name) => keys.includes(name.toUpperCase()));
   if (key) throw new RunnerError(`${key} is a model key. Tests never see it; remove it from env.`);
 }
 

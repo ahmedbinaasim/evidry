@@ -62,7 +62,7 @@ export async function createRunner(
   settings: Settings,
   options: { docker?: string } = {},
 ): Promise<Runner> {
-  refuseModelKeys(settings.env);
+  refuseModelKeys(settings.env, [settings.model?.api_key_env, settings.check_model?.api_key_env]);
   const contained = settings.isolation === 'container';
   const program = options.docker ?? 'docker';
   const warnings: string[] = [];

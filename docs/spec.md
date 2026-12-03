@@ -252,6 +252,16 @@ Applies to every test Evidry runs, including existing tests and those run by `re
 - Before first sending anything from a repository, Evidry names the provider and asks. With nobody to ask it stops, unless already confirmed or given `--yes-send` **[C10]**.
 - No telemetry. Prices are not downloaded.
 
+Settled while building model access ([T13](https://github.com/ahmedbinaasim/evidry/issues/35)):
+
+- **Keys** are read from `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` and `GEMINI_API_KEY`, or from the variable that `api_key_env` in the `model` setting names (needed for an OpenAI-compatible server that wants a key). A variable that holds a model key cannot be listed in `env`, so tests never see it. The address of a request is always the one in the settings or the provider's own; an environment variable such as `ANTHROPIC_BASE_URL` cannot redirect it.
+- **The limit** counts a call as its estimated input (three bytes to a token, plus the schema, which adds a few hundred tokens) plus everything it may write, at the model's price, before it is made. Failed tries cost nothing, a reply that could not be read is counted from the use the provider reported, and use that was not reported is counted at the estimate. A call is tried up to three times if the provider is busy or the network fails.
+- **Prices** ship in a table of the models the providers list by their API names, taken from their pricing pages on the date written in the table, at the highest price where it depends on the length of the prompt. A model that is in neither the table nor the `prices` setting stops the run with a message, unless `token_limit` is set. A dry run says when the table is more than 180 days old.
+- **Files that may be sent** exclude those the `exclude` setting names (which always includes the usual secret files), those Git ignores, anything outside the repository however it is reached, files over 256 KB and files that are not text. Without Git in a folder that is a Git repository, Evidry stops, since it cannot tell what is ignored.
+- **Secrets** are found by their usual shapes (provider keys, tokens, private keys, passwords in URLs, quoted values of password-like names, `.env` lines) and by the exact value of any variable on this machine whose name ends in KEY, TOKEN, SECRET or PASSWORD.
+- **Consent** is kept per repository, provider and address in `evidry/local/consent.json`. `--yes-send` allows one run and is not kept.
+- **Logs** are `evidry/local/requests/<run>.jsonl`: each line holds what was sent after secrets were replaced, and the reply. `keep_logs: 0` keeps none.
+
 ## 13. Structure
 
 Written in TypeScript. The core is a library; the command line is a layer over it, so later surfaces can use the same core. Nothing assumes every runnable test is a unit test.

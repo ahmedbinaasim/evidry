@@ -91,6 +91,11 @@ keep_logs: 0
     });
   });
 
+  it('names the variable that holds a model key, never the key', () => {
+    const { model } = parseSettings(`${MINIMAL}model: { provider: anthropic, name: a, api_key_env: PROXY_KEY }\n`);
+    expect(model?.api_key_env).toBe('PROXY_KEY');
+  });
+
   it('adds to the excluded files instead of replacing the secret ones', () => {
     const { exclude } = parseSettings(`${MINIMAL}exclude: [private/**, .env]\n`);
     expect(exclude).toContain('private/**');
@@ -148,6 +153,8 @@ describe('refusal', () => {
     'model: { provider: openai }',
     'model: { provider: openai-compatible, name: a }',
     'model: { provider: openai, name: a, base_url: not-a-url }',
+    'model: { provider: openai, name: a, api_key_env: "MY KEY" }',
+    'model: { provider: openai, name: a, api_key_env: "1KEY" }',
   ])('refuses %s', (line) => {
     const found = problems(`${MINIMAL}${line}\n`);
     expect(found).toHaveLength(1);
