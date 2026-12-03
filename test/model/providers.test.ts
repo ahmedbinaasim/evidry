@@ -50,7 +50,7 @@ function transportFor(entry: (typeof KINDS)[number], scenario: string, base = st
   return sdkTransport(model, entry.env);
 }
 const ask = (transport: Transport, extra: { schema?: z.ZodType; signal?: AbortSignal } = {}) =>
-  transport.send({ system: 'You write rules.', prompt: PROMPT, maxOutputTokens: 321, signal: extra.signal ?? AbortSignal.timeout(10_000), schema: extra.schema });
+  transport.send({ purpose: 'rules', system: 'You write rules.', prompt: PROMPT, maxOutputTokens: 321, signal: extra.signal ?? AbortSignal.timeout(10_000), schema: extra.schema });
 const failure = async (promise: Promise<unknown>) => (await promise.then(() => undefined, (error: unknown) => error)) as ModelError;
 
 describe.each(KINDS)('$kind', (entry) => {
