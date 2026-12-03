@@ -85,6 +85,19 @@ jobs:
         env:
           EVIDRY_SAMPLE_TESTS: '1'
           EVIDRY_VITEST_SAMPLE: ${{ runner.temp }}/shop-v4
+      # The previous major version of Jest, on its sample.
+      - name: Copy the booking sample and give it Jest 29
+        shell: bash
+        run: |
+          cp -r samples/repo/booking-js "$RUNNER_TEMP/booking-v29"
+          cd "$RUNNER_TEMP/booking-v29"
+          rm -r node_modules package-lock.json
+          npx --yes npm@11 install --no-audit --no-fund --save-exact -D jest@29
+      - run: npx vitest run test/plugins/jest/local.test.ts
+        shell: bash
+        env:
+          EVIDRY_SAMPLE_TESTS: '1'
+          EVIDRY_JEST_SAMPLE: ${{ runner.temp }}/booking-v29
 
   pytest:
     name: pytest, Python ${{ matrix.python }}, ${{ matrix.os }}
