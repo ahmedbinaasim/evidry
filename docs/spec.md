@@ -150,6 +150,14 @@ Expected: The total shown is 0 cents.
 - A `Status` that is not `proposed`, `approved` or `retired` (a typo) stops Evidry, as do merge conflict markers and an ID used twice, in one file or in two. A rule without a `Status` counts as proposed, with a warning.
 - Anything else in the files, such as notes, other sections and spacing, is kept as it is. Every change reads the file again just before writing it and replaces the whole file in one step, so an edit made while Evidry was working is kept. New lines use the file's own line endings.
 - Feature names, which become file names, use lowercase letters, digits and dashes only.
+
+Settled while building the first half of `qa` ([T22](https://github.com/ahmedbinaasim/evidry/issues/44)):
+
+- `evidry qa <file>...` reads each requirement file in one call, together with the rules already written (their IDs, states and wordings, never code), then makes one more call, only if rules were added, to ask which rules contradict each other. `--dry-run` and `--yes-send` work as in section 3. It exits `1` when a conflict was found and `0` otherwise.
+- The model suggests a feature name and an ID prefix. A document whose rules are already in a file goes to that file, with that file's prefix; an unusable suggestion is replaced by one made from the document's name. IDs are numbered across all rules, cases and the highest number state has seen, so none is used twice.
+- Evidry checks what the model returns. A rule or question must quote the document, and the quote must be found in it (ignoring spacing and capitals); if not it is left out and the reason is shown. `Source` names the heading above the quote, or the line. Wording that would break the file, such as a line that looks like a heading, is left out. A statement already written down, whatever the model says, is not written again, so running `qa` twice on one document changes nothing.
+- A document that says something different from an existing rule never changes it: a `Proposed change` block is added (not when the rule is retired, or already has one waiting). Conflicts are written as a `Conflicts` line on both rules, added to any already there. Retired rules are not compared.
+- The recorded replies used by the tests were made by a stand-in that answers from `samples/expected`, so they show how Evidry handles good answers, not how a model answers. Real models are tried in [T31](https://github.com/ahmedbinaasim/evidry/issues/53); `EVIDRY_RECORD_QA=1 npx vitest run test/qa` makes the recordings again after the instructions change.
 - A marker sits on the line above the test it belongs to, and may list several rules: `// evidry: CHK-1, CHK-2`.
 
 ## 7. `unit`

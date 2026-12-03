@@ -1,0 +1,408 @@
+{
+  "version": 1,
+  "recordings": [
+    {
+      "key": "f58c67e1c73d1f39cddd416e",
+      "purpose": "rules",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You help a team write down the rules their software must obey. You are given one requirements document and the rules already written for the project.\n\nA rule is one testable statement of how the system must behave. Follow these steps in order.\n\n1. Read the document. Take only what the document says. Never guess what the code does and never add a rule the document does not state: a rule comes from intent a person wrote down.\n2. For every statement that says how the system must behave and what the outcome is, write one rule. Give it a short title and a wording that stands on its own, so that someone who has not read the document can test it. Keep the numbers, limits and units exactly as written. Split a statement that holds two separate requirements. Never mention files, functions or classes: the wording is about behaviour.\n3. If two statements in the document contradict each other, write both as rules; do not choose between them and do not leave one out.\n4. A statement that is too vague to test, or does not say what the expected outcome is (for example \"should be fast\" or \"large orders ship sooner\"), is not a rule. Put it in questions, as a question a person can answer.\n5. For every rule and question, copy the words of the document it comes from into \"quote\", exactly as written.\n6. Compare with the existing rules. If a statement says the same thing as an existing rule, give that rule's ID in \"existing\" and set \"changed\" to false. If it covers the same subject but says something different, give the ID and set \"changed\" to true. Otherwise \"existing\" is null. Do not repeat an existing rule as a new one.\n7. Suggest \"feature\" and \"prefix\" for the document, or keep those of the existing rules it matches.\n\nAnswer only in the shape you were asked for. Write in the language of the document.",
+        "prompt": "Existing rules:\n(none yet)\n\nDocument docs/booking.md:\n<document>\n# Room booking\n\nAll amounts are in whole cents. A night runs from one day to the next.\n\n## Booking a room\n\nA booking is for at least 1 guest and at most the number the room holds. Any other number\nof guests is rejected.\n\nThe check-out day must be later than the check-in day.\n\nA room cannot be booked twice for the same night. One guest's check-out day may be another\nguest's check-in day.\n\n## Price\n\nThe price is the nightly rate times the number of nights.\n\nStays of 7 nights or more get 10 percent off.\n\n## Cancelling\n\nCancelling 7 or more days before check-in is free. Cancelling later costs one night at the\nnightly rate.\n\nThe confirmation should be sent quickly.\n\n## Booking references\n\nA booking reference is 6 characters long.\n\nBooking references are 8 characters long.\n\n</document>",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "feature": {
+              "type": "string",
+              "description": "A short name for what the document is about, in lowercase letters, digits and dashes, such as \"checkout\"."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Two to five capital letters to start rule IDs with, such as \"CHK\"."
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A short title, no more than ten words."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "description": "One testable statement of how the system must behave, with its expected outcome. It names nothing in any code."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  },
+                  "existing": {
+                    "description": "The ID of an existing rule that says the same thing or that this changes; null when the statement is new.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "changed": {
+                    "type": "boolean",
+                    "description": "True only when it says something different from the existing rule it matches."
+                  }
+                },
+                "required": [
+                  "title",
+                  "wording",
+                  "quote",
+                  "existing",
+                  "changed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "What is unclear, as a question that a person can answer."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  }
+                },
+                "required": [
+                  "text",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "feature",
+            "prefix",
+            "rules",
+            "questions"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 8000
+      },
+      "replies": [
+        {
+          "text": "{\"feature\":\"booking\",\"prefix\":\"BKG\",\"rules\":[{\"title\":\"Number of guests\",\"wording\":\"Fewer than 1 guest or more than the room holds is rejected.\",\"quote\":\"A booking is for at least 1 guest and at most the number the room holds. Any other number of guests is rejected.\",\"existing\":null,\"changed\":false},{\"title\":\"Dates\",\"wording\":\"Check-out must be later than check-in.\",\"quote\":\"The check-out day must be later than the check-in day.\",\"existing\":null,\"changed\":false},{\"title\":\"No double booking\",\"wording\":\"A room cannot be booked twice for the same night.\",\"quote\":\"A room cannot be booked twice for the same night.\",\"existing\":null,\"changed\":false},{\"title\":\"Price\",\"wording\":\"The price is the nightly rate times the number of nights.\",\"quote\":\"The price is the nightly rate times the number of nights.\",\"existing\":null,\"changed\":false},{\"title\":\"Long stay\",\"wording\":\"Stays of 7 nights or more get 10 percent off.\",\"quote\":\"Stays of 7 nights or more get 10 percent off.\",\"existing\":null,\"changed\":false},{\"title\":\"Cancelling\",\"wording\":\"Cancelling is free 7 or more days ahead and one night later.\",\"quote\":\"Cancelling 7 or more days before check-in is free. Cancelling later costs one night at the nightly rate.\",\"existing\":null,\"changed\":false},{\"title\":\"Reference of 6\",\"wording\":\"A booking reference is 6 characters long.\",\"quote\":\"A booking reference is 6 characters long.\",\"existing\":null,\"changed\":false},{\"title\":\"Reference of 8\",\"wording\":\"Booking references are 8 characters long.\",\"quote\":\"Booking references are 8 characters long.\",\"existing\":null,\"changed\":false}],\"questions\":[{\"text\":\"\\\"The confirmation should be sent quickly\\\": how much, and by what measure?\",\"quote\":\"The confirmation should be sent quickly.\"}]}",
+          "object": {
+            "feature": "booking",
+            "prefix": "BKG",
+            "rules": [
+              {
+                "title": "Number of guests",
+                "wording": "Fewer than 1 guest or more than the room holds is rejected.",
+                "quote": "A booking is for at least 1 guest and at most the number the room holds. Any other number of guests is rejected.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Dates",
+                "wording": "Check-out must be later than check-in.",
+                "quote": "The check-out day must be later than the check-in day.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "No double booking",
+                "wording": "A room cannot be booked twice for the same night.",
+                "quote": "A room cannot be booked twice for the same night.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Price",
+                "wording": "The price is the nightly rate times the number of nights.",
+                "quote": "The price is the nightly rate times the number of nights.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Long stay",
+                "wording": "Stays of 7 nights or more get 10 percent off.",
+                "quote": "Stays of 7 nights or more get 10 percent off.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Cancelling",
+                "wording": "Cancelling is free 7 or more days ahead and one night later.",
+                "quote": "Cancelling 7 or more days before check-in is free. Cancelling later costs one night at the nightly rate.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Reference of 6",
+                "wording": "A booking reference is 6 characters long.",
+                "quote": "A booking reference is 6 characters long.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Reference of 8",
+                "wording": "Booking references are 8 characters long.",
+                "quote": "Booking references are 8 characters long.",
+                "existing": null,
+                "changed": false
+              }
+            ],
+            "questions": [
+              {
+                "text": "\"The confirmation should be sent quickly\": how much, and by what measure?",
+                "quote": "The confirmation should be sent quickly."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 285,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "key": "8373f5e8d564c3d03c95d26e",
+      "purpose": "conflicts",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You help a team find rules that contradict each other. Each rule is a statement of how a system must behave.\n\nTwo rules contradict each other when they cannot both be obeyed: they give different values for the same thing, or one forbids what the other requires. Rules that are only about the same subject, or that add detail to each other, do not contradict. Do not guess: report a pair only when the wording says so.\n\nYou are told which rules are new. Report every contradiction in which at least one of the two rules is new, and none other. Use the IDs exactly as given. Answer only in the shape you were asked for.",
+        "prompt": "Rules:\nBKG-1: Fewer than 1 guest or more than the room holds is rejected.\nBKG-2: Check-out must be later than check-in.\nBKG-3: A room cannot be booked twice for the same night.\nBKG-4: The price is the nightly rate times the number of nights.\nBKG-5: Stays of 7 nights or more get 10 percent off.\nBKG-6: Cancelling is free 7 or more days ahead and one night later.\nBKG-7: A booking reference is 6 characters long.\nBKG-8: Booking references are 8 characters long.\n\nNew rules: BKG-1, BKG-2, BKG-3, BKG-4, BKG-5, BKG-6, BKG-7, BKG-8",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "conflicts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "string",
+                    "description": "The ID of one rule."
+                  },
+                  "b": {
+                    "type": "string",
+                    "description": "The ID of the rule it contradicts."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "One sentence: what cannot be true of both."
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "conflicts"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 3000
+      },
+      "replies": [
+        {
+          "text": "{\"conflicts\":[{\"a\":\"BKG-7\",\"b\":\"BKG-8\",\"reason\":\"They give different values for the same thing.\"}]}",
+          "object": {
+            "conflicts": [
+              {
+                "a": "BKG-7",
+                "b": "BKG-8",
+                "reason": "They give different values for the same thing."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 176,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "key": "cd238d7334b066e721e33f07",
+      "purpose": "rules",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You help a team write down the rules their software must obey. You are given one requirements document and the rules already written for the project.\n\nA rule is one testable statement of how the system must behave. Follow these steps in order.\n\n1. Read the document. Take only what the document says. Never guess what the code does and never add a rule the document does not state: a rule comes from intent a person wrote down.\n2. For every statement that says how the system must behave and what the outcome is, write one rule. Give it a short title and a wording that stands on its own, so that someone who has not read the document can test it. Keep the numbers, limits and units exactly as written. Split a statement that holds two separate requirements. Never mention files, functions or classes: the wording is about behaviour.\n3. If two statements in the document contradict each other, write both as rules; do not choose between them and do not leave one out.\n4. A statement that is too vague to test, or does not say what the expected outcome is (for example \"should be fast\" or \"large orders ship sooner\"), is not a rule. Put it in questions, as a question a person can answer.\n5. For every rule and question, copy the words of the document it comes from into \"quote\", exactly as written.\n6. Compare with the existing rules. If a statement says the same thing as an existing rule, give that rule's ID in \"existing\" and set \"changed\" to false. If it covers the same subject but says something different, give the ID and set \"changed\" to true. Otherwise \"existing\" is null. Do not repeat an existing rule as a new one.\n7. Suggest \"feature\" and \"prefix\" for the document, or keep those of the existing rules it matches.\n\nAnswer only in the shape you were asked for. Write in the language of the document.",
+        "prompt": "Existing rules:\nBKG-1 (proposed): Fewer than 1 guest or more than the room holds is rejected.\nBKG-2 (proposed): Check-out must be later than check-in.\nBKG-3 (proposed): A room cannot be booked twice for the same night.\nBKG-4 (proposed): The price is the nightly rate times the number of nights.\nBKG-5 (proposed): Stays of 7 nights or more get 10 percent off.\nBKG-6 (proposed): Cancelling is free 7 or more days ahead and one night later.\nBKG-7 (proposed): A booking reference is 6 characters long.\nBKG-8 (proposed): Booking references are 8 characters long.\n\nDocument docs/booking.md:\n<document>\n# Room booking\n\nAll amounts are in whole cents. A night runs from one day to the next.\n\n## Booking a room\n\nA booking is for at least 1 guest and at most the number the room holds. Any other number\nof guests is rejected.\n\nThe check-out day must be later than the check-in day.\n\nA room cannot be booked twice for the same night. One guest's check-out day may be another\nguest's check-in day.\n\n## Price\n\nThe price is the nightly rate times the number of nights.\n\nStays of 7 nights or more get 10 percent off.\n\n## Cancelling\n\nCancelling 7 or more days before check-in is free. Cancelling later costs one night at the\nnightly rate.\n\nThe confirmation should be sent quickly.\n\n## Booking references\n\nA booking reference is 6 characters long.\n\nBooking references are 8 characters long.\n\n</document>",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "feature": {
+              "type": "string",
+              "description": "A short name for what the document is about, in lowercase letters, digits and dashes, such as \"checkout\"."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Two to five capital letters to start rule IDs with, such as \"CHK\"."
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A short title, no more than ten words."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "description": "One testable statement of how the system must behave, with its expected outcome. It names nothing in any code."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  },
+                  "existing": {
+                    "description": "The ID of an existing rule that says the same thing or that this changes; null when the statement is new.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "changed": {
+                    "type": "boolean",
+                    "description": "True only when it says something different from the existing rule it matches."
+                  }
+                },
+                "required": [
+                  "title",
+                  "wording",
+                  "quote",
+                  "existing",
+                  "changed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "What is unclear, as a question that a person can answer."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  }
+                },
+                "required": [
+                  "text",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "feature",
+            "prefix",
+            "rules",
+            "questions"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 8000
+      },
+      "replies": [
+        {
+          "text": "{\"feature\":\"booking\",\"prefix\":\"BKG\",\"rules\":[{\"title\":\"Number of guests\",\"wording\":\"Fewer than 1 guest or more than the room holds is rejected.\",\"quote\":\"A booking is for at least 1 guest and at most the number the room holds. Any other number of guests is rejected.\",\"existing\":\"BKG-1\",\"changed\":false},{\"title\":\"Dates\",\"wording\":\"Check-out must be later than check-in.\",\"quote\":\"The check-out day must be later than the check-in day.\",\"existing\":\"BKG-2\",\"changed\":false},{\"title\":\"No double booking\",\"wording\":\"A room cannot be booked twice for the same night.\",\"quote\":\"A room cannot be booked twice for the same night.\",\"existing\":\"BKG-3\",\"changed\":false},{\"title\":\"Price\",\"wording\":\"The price is the nightly rate times the number of nights.\",\"quote\":\"The price is the nightly rate times the number of nights.\",\"existing\":\"BKG-4\",\"changed\":false},{\"title\":\"Long stay\",\"wording\":\"Stays of 7 nights or more get 10 percent off.\",\"quote\":\"Stays of 7 nights or more get 10 percent off.\",\"existing\":\"BKG-5\",\"changed\":false},{\"title\":\"Cancelling\",\"wording\":\"Cancelling is free 7 or more days ahead and one night later.\",\"quote\":\"Cancelling 7 or more days before check-in is free. Cancelling later costs one night at the nightly rate.\",\"existing\":\"BKG-6\",\"changed\":false},{\"title\":\"Reference of 6\",\"wording\":\"A booking reference is 6 characters long.\",\"quote\":\"A booking reference is 6 characters long.\",\"existing\":\"BKG-7\",\"changed\":false},{\"title\":\"Reference of 8\",\"wording\":\"Booking references are 8 characters long.\",\"quote\":\"Booking references are 8 characters long.\",\"existing\":\"BKG-8\",\"changed\":false}],\"questions\":[{\"text\":\"\\\"The confirmation should be sent quickly\\\": how much, and by what measure?\",\"quote\":\"The confirmation should be sent quickly.\"}]}",
+          "object": {
+            "feature": "booking",
+            "prefix": "BKG",
+            "rules": [
+              {
+                "title": "Number of guests",
+                "wording": "Fewer than 1 guest or more than the room holds is rejected.",
+                "quote": "A booking is for at least 1 guest and at most the number the room holds. Any other number of guests is rejected.",
+                "existing": "BKG-1",
+                "changed": false
+              },
+              {
+                "title": "Dates",
+                "wording": "Check-out must be later than check-in.",
+                "quote": "The check-out day must be later than the check-in day.",
+                "existing": "BKG-2",
+                "changed": false
+              },
+              {
+                "title": "No double booking",
+                "wording": "A room cannot be booked twice for the same night.",
+                "quote": "A room cannot be booked twice for the same night.",
+                "existing": "BKG-3",
+                "changed": false
+              },
+              {
+                "title": "Price",
+                "wording": "The price is the nightly rate times the number of nights.",
+                "quote": "The price is the nightly rate times the number of nights.",
+                "existing": "BKG-4",
+                "changed": false
+              },
+              {
+                "title": "Long stay",
+                "wording": "Stays of 7 nights or more get 10 percent off.",
+                "quote": "Stays of 7 nights or more get 10 percent off.",
+                "existing": "BKG-5",
+                "changed": false
+              },
+              {
+                "title": "Cancelling",
+                "wording": "Cancelling is free 7 or more days ahead and one night later.",
+                "quote": "Cancelling 7 or more days before check-in is free. Cancelling later costs one night at the nightly rate.",
+                "existing": "BKG-6",
+                "changed": false
+              },
+              {
+                "title": "Reference of 6",
+                "wording": "A booking reference is 6 characters long.",
+                "quote": "A booking reference is 6 characters long.",
+                "existing": "BKG-7",
+                "changed": false
+              },
+              {
+                "title": "Reference of 8",
+                "wording": "Booking references are 8 characters long.",
+                "quote": "Booking references are 8 characters long.",
+                "existing": "BKG-8",
+                "changed": false
+              }
+            ],
+            "questions": [
+              {
+                "text": "\"The confirmation should be sent quickly\": how much, and by what measure?",
+                "quote": "The confirmation should be sent quickly."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 462,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    }
+  ]
+}
