@@ -146,7 +146,8 @@ describe('a run without a container', () => {
       ...node('node_modules/vitest/vitest.mjs', 'run', 'test/cli.test.ts'),
       timeoutSeconds: 90,
     });
-    expect(result.stdout + result.stderr).toMatch(/4 passed/);
+    expect(result.stdout + result.stderr).toMatch(/\d+ passed/);
+    expect(result.stdout + result.stderr).not.toMatch(/\d+ failed/);
     expect(result.code).toBe(0);
   }, 120_000);
 });

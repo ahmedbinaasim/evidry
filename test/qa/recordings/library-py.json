@@ -1,0 +1,394 @@
+{
+  "version": 1,
+  "recordings": [
+    {
+      "key": "c421332b6207d03483793f57",
+      "purpose": "rules",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You help a team write down the rules their software must obey. You are given one requirements document and the rules already written for the project.\n\nA rule is one testable statement of how the system must behave. Follow these steps in order.\n\n1. Read the document. Take only what the document says. Never guess what the code does and never add a rule the document does not state: a rule comes from intent a person wrote down.\n2. For every statement that says how the system must behave and what the outcome is, write one rule. Give it a short title and a wording that stands on its own, so that someone who has not read the document can test it. Keep the numbers, limits and units exactly as written. Split a statement that holds two separate requirements. Never mention files, functions or classes: the wording is about behaviour.\n3. If two statements in the document contradict each other, write both as rules; do not choose between them and do not leave one out.\n4. A statement that is too vague to test, or does not say what the expected outcome is (for example \"should be fast\" or \"large orders ship sooner\"), is not a rule. Put it in questions, as a question a person can answer.\n5. For every rule and question, copy the words of the document it comes from into \"quote\", exactly as written.\n6. Compare with the existing rules. If a statement says the same thing as an existing rule, give that rule's ID in \"existing\" and set \"changed\" to false. If it covers the same subject but says something different, give the ID and set \"changed\" to true. Otherwise \"existing\" is null. Do not repeat an existing rule as a new one.\n7. Suggest \"feature\" and \"prefix\" for the document, or keep those of the existing rules it matches.\n\nAnswer only in the shape you were asked for. Write in the language of the document.",
+        "prompt": "Existing rules:\n(none yet)\n\nDocument docs/loans.md:\n<document>\n# Library loans\n\nAll amounts are in whole cents.\n\n## Borrowing\n\nA loan lasts 21 days.\n\nA member may have at most 5 books on loan at a time.\n\nA member who owes 1000 cents or more cannot borrow.\n\n## Late returns\n\nThe late fee is 25 cents for each day after the due date. A book returned on or before the\ndue date costs nothing.\n\nThe late fee for a book is never more than the price of the book.\n\nPopular books should have shorter loans.\n\n## Renewing\n\nA loan can be renewed once.\n\nA member may renew the same loan twice.\n\n</document>",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "feature": {
+              "type": "string",
+              "description": "A short name for what the document is about, in lowercase letters, digits and dashes, such as \"checkout\"."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Two to five capital letters to start rule IDs with, such as \"CHK\"."
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A short title, no more than ten words."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "description": "One testable statement of how the system must behave, with its expected outcome. It names nothing in any code."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  },
+                  "existing": {
+                    "description": "The ID of an existing rule that says the same thing or that this changes; null when the statement is new.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "changed": {
+                    "type": "boolean",
+                    "description": "True only when it says something different from the existing rule it matches."
+                  }
+                },
+                "required": [
+                  "title",
+                  "wording",
+                  "quote",
+                  "existing",
+                  "changed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "What is unclear, as a question that a person can answer."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  }
+                },
+                "required": [
+                  "text",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "feature",
+            "prefix",
+            "rules",
+            "questions"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 8000
+      },
+      "replies": [
+        {
+          "text": "{\"feature\":\"loans\",\"prefix\":\"LIB\",\"rules\":[{\"title\":\"Loan length\",\"wording\":\"A loan lasts 21 days.\",\"quote\":\"A loan lasts 21 days.\",\"existing\":null,\"changed\":false},{\"title\":\"Loan limit\",\"wording\":\"A member may have at most 5 books on loan.\",\"quote\":\"A member may have at most 5 books on loan at a time.\",\"existing\":null,\"changed\":false},{\"title\":\"Owing\",\"wording\":\"A member who owes 1000 cents or more cannot borrow.\",\"quote\":\"A member who owes 1000 cents or more cannot borrow.\",\"existing\":null,\"changed\":false},{\"title\":\"Late fee\",\"wording\":\"The late fee is 25 cents a day after the due date.\",\"quote\":\"The late fee is 25 cents for each day after the due date. A book returned on or before the due date costs nothing.\",\"existing\":null,\"changed\":false},{\"title\":\"Fee cap\",\"wording\":\"The late fee is never more than the price of the book.\",\"quote\":\"The late fee for a book is never more than the price of the book.\",\"existing\":null,\"changed\":false},{\"title\":\"Renew once\",\"wording\":\"A loan can be renewed once.\",\"quote\":\"A loan can be renewed once.\",\"existing\":null,\"changed\":false},{\"title\":\"Renew twice\",\"wording\":\"A member may renew the same loan twice.\",\"quote\":\"A member may renew the same loan twice.\",\"existing\":null,\"changed\":false}],\"questions\":[{\"text\":\"\\\"Popular books should have shorter loans\\\": how much, and by what measure?\",\"quote\":\"Popular books should have shorter loans.\"}]}",
+          "object": {
+            "feature": "loans",
+            "prefix": "LIB",
+            "rules": [
+              {
+                "title": "Loan length",
+                "wording": "A loan lasts 21 days.",
+                "quote": "A loan lasts 21 days.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Loan limit",
+                "wording": "A member may have at most 5 books on loan.",
+                "quote": "A member may have at most 5 books on loan at a time.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Owing",
+                "wording": "A member who owes 1000 cents or more cannot borrow.",
+                "quote": "A member who owes 1000 cents or more cannot borrow.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Late fee",
+                "wording": "The late fee is 25 cents a day after the due date.",
+                "quote": "The late fee is 25 cents for each day after the due date. A book returned on or before the due date costs nothing.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Fee cap",
+                "wording": "The late fee is never more than the price of the book.",
+                "quote": "The late fee for a book is never more than the price of the book.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Renew once",
+                "wording": "A loan can be renewed once.",
+                "quote": "A loan can be renewed once.",
+                "existing": null,
+                "changed": false
+              },
+              {
+                "title": "Renew twice",
+                "wording": "A member may renew the same loan twice.",
+                "quote": "A member may renew the same loan twice.",
+                "existing": null,
+                "changed": false
+              }
+            ],
+            "questions": [
+              {
+                "text": "\"Popular books should have shorter loans\": how much, and by what measure?",
+                "quote": "Popular books should have shorter loans."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 198,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "key": "fc6e21190a2d239aa82cadec",
+      "purpose": "conflicts",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You help a team find rules that contradict each other. Each rule is a statement of how a system must behave.\n\nTwo rules contradict each other when they cannot both be obeyed: they give different values for the same thing, or one forbids what the other requires. Rules that are only about the same subject, or that add detail to each other, do not contradict. Do not guess: report a pair only when the wording says so.\n\nYou are told which rules are new. Report every contradiction in which at least one of the two rules is new, and none other. Use the IDs exactly as given. Answer only in the shape you were asked for.",
+        "prompt": "Rules:\nLIB-1: A loan lasts 21 days.\nLIB-2: A member may have at most 5 books on loan.\nLIB-3: A member who owes 1000 cents or more cannot borrow.\nLIB-4: The late fee is 25 cents a day after the due date.\nLIB-5: The late fee is never more than the price of the book.\nLIB-6: A loan can be renewed once.\nLIB-7: A member may renew the same loan twice.\n\nNew rules: LIB-1, LIB-2, LIB-3, LIB-4, LIB-5, LIB-6, LIB-7",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "conflicts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "a": {
+                    "type": "string",
+                    "description": "The ID of one rule."
+                  },
+                  "b": {
+                    "type": "string",
+                    "description": "The ID of the rule it contradicts."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "One sentence: what cannot be true of both."
+                  }
+                },
+                "required": [
+                  "a",
+                  "b",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "conflicts"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 3000
+      },
+      "replies": [
+        {
+          "text": "{\"conflicts\":[{\"a\":\"LIB-6\",\"b\":\"LIB-7\",\"reason\":\"They give different values for the same thing.\"}]}",
+          "object": {
+            "conflicts": [
+              {
+                "a": "LIB-6",
+                "b": "LIB-7",
+                "reason": "They give different values for the same thing."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 136,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "key": "a9d2ac6e4861d1f07d9ee80c",
+      "purpose": "rules",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You help a team write down the rules their software must obey. You are given one requirements document and the rules already written for the project.\n\nA rule is one testable statement of how the system must behave. Follow these steps in order.\n\n1. Read the document. Take only what the document says. Never guess what the code does and never add a rule the document does not state: a rule comes from intent a person wrote down.\n2. For every statement that says how the system must behave and what the outcome is, write one rule. Give it a short title and a wording that stands on its own, so that someone who has not read the document can test it. Keep the numbers, limits and units exactly as written. Split a statement that holds two separate requirements. Never mention files, functions or classes: the wording is about behaviour.\n3. If two statements in the document contradict each other, write both as rules; do not choose between them and do not leave one out.\n4. A statement that is too vague to test, or does not say what the expected outcome is (for example \"should be fast\" or \"large orders ship sooner\"), is not a rule. Put it in questions, as a question a person can answer.\n5. For every rule and question, copy the words of the document it comes from into \"quote\", exactly as written.\n6. Compare with the existing rules. If a statement says the same thing as an existing rule, give that rule's ID in \"existing\" and set \"changed\" to false. If it covers the same subject but says something different, give the ID and set \"changed\" to true. Otherwise \"existing\" is null. Do not repeat an existing rule as a new one.\n7. Suggest \"feature\" and \"prefix\" for the document, or keep those of the existing rules it matches.\n\nAnswer only in the shape you were asked for. Write in the language of the document.",
+        "prompt": "Existing rules:\nLIB-1 (proposed): A loan lasts 21 days.\nLIB-2 (proposed): A member may have at most 5 books on loan.\nLIB-3 (proposed): A member who owes 1000 cents or more cannot borrow.\nLIB-4 (proposed): The late fee is 25 cents a day after the due date.\nLIB-5 (proposed): The late fee is never more than the price of the book.\nLIB-6 (proposed): A loan can be renewed once.\nLIB-7 (proposed): A member may renew the same loan twice.\n\nDocument docs/loans.md:\n<document>\n# Library loans\n\nAll amounts are in whole cents.\n\n## Borrowing\n\nA loan lasts 21 days.\n\nA member may have at most 5 books on loan at a time.\n\nA member who owes 1000 cents or more cannot borrow.\n\n## Late returns\n\nThe late fee is 25 cents for each day after the due date. A book returned on or before the\ndue date costs nothing.\n\nThe late fee for a book is never more than the price of the book.\n\nPopular books should have shorter loans.\n\n## Renewing\n\nA loan can be renewed once.\n\nA member may renew the same loan twice.\n\n</document>",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "feature": {
+              "type": "string",
+              "description": "A short name for what the document is about, in lowercase letters, digits and dashes, such as \"checkout\"."
+            },
+            "prefix": {
+              "type": "string",
+              "description": "Two to five capital letters to start rule IDs with, such as \"CHK\"."
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "A short title, no more than ten words."
+                  },
+                  "wording": {
+                    "type": "string",
+                    "description": "One testable statement of how the system must behave, with its expected outcome. It names nothing in any code."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  },
+                  "existing": {
+                    "description": "The ID of an existing rule that says the same thing or that this changes; null when the statement is new.",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "changed": {
+                    "type": "boolean",
+                    "description": "True only when it says something different from the existing rule it matches."
+                  }
+                },
+                "required": [
+                  "title",
+                  "wording",
+                  "quote",
+                  "existing",
+                  "changed"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "description": "What is unclear, as a question that a person can answer."
+                  },
+                  "quote": {
+                    "type": "string",
+                    "description": "Words copied exactly from the document that the statement comes from, 3 to 40 words."
+                  }
+                },
+                "required": [
+                  "text",
+                  "quote"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "feature",
+            "prefix",
+            "rules",
+            "questions"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 8000
+      },
+      "replies": [
+        {
+          "text": "{\"feature\":\"loans\",\"prefix\":\"LIB\",\"rules\":[{\"title\":\"Loan length\",\"wording\":\"A loan lasts 21 days.\",\"quote\":\"A loan lasts 21 days.\",\"existing\":\"LIB-1\",\"changed\":false},{\"title\":\"Loan limit\",\"wording\":\"A member may have at most 5 books on loan.\",\"quote\":\"A member may have at most 5 books on loan at a time.\",\"existing\":\"LIB-2\",\"changed\":false},{\"title\":\"Owing\",\"wording\":\"A member who owes 1000 cents or more cannot borrow.\",\"quote\":\"A member who owes 1000 cents or more cannot borrow.\",\"existing\":\"LIB-3\",\"changed\":false},{\"title\":\"Late fee\",\"wording\":\"The late fee is 25 cents a day after the due date.\",\"quote\":\"The late fee is 25 cents for each day after the due date. A book returned on or before the due date costs nothing.\",\"existing\":\"LIB-4\",\"changed\":false},{\"title\":\"Fee cap\",\"wording\":\"The late fee is never more than the price of the book.\",\"quote\":\"The late fee for a book is never more than the price of the book.\",\"existing\":\"LIB-5\",\"changed\":false},{\"title\":\"Renew once\",\"wording\":\"A loan can be renewed once.\",\"quote\":\"A loan can be renewed once.\",\"existing\":\"LIB-6\",\"changed\":false},{\"title\":\"Renew twice\",\"wording\":\"A member may renew the same loan twice.\",\"quote\":\"A member may renew the same loan twice.\",\"existing\":\"LIB-7\",\"changed\":false}],\"questions\":[{\"text\":\"\\\"Popular books should have shorter loans\\\": how much, and by what measure?\",\"quote\":\"Popular books should have shorter loans.\"}]}",
+          "object": {
+            "feature": "loans",
+            "prefix": "LIB",
+            "rules": [
+              {
+                "title": "Loan length",
+                "wording": "A loan lasts 21 days.",
+                "quote": "A loan lasts 21 days.",
+                "existing": "LIB-1",
+                "changed": false
+              },
+              {
+                "title": "Loan limit",
+                "wording": "A member may have at most 5 books on loan.",
+                "quote": "A member may have at most 5 books on loan at a time.",
+                "existing": "LIB-2",
+                "changed": false
+              },
+              {
+                "title": "Owing",
+                "wording": "A member who owes 1000 cents or more cannot borrow.",
+                "quote": "A member who owes 1000 cents or more cannot borrow.",
+                "existing": "LIB-3",
+                "changed": false
+              },
+              {
+                "title": "Late fee",
+                "wording": "The late fee is 25 cents a day after the due date.",
+                "quote": "The late fee is 25 cents for each day after the due date. A book returned on or before the due date costs nothing.",
+                "existing": "LIB-4",
+                "changed": false
+              },
+              {
+                "title": "Fee cap",
+                "wording": "The late fee is never more than the price of the book.",
+                "quote": "The late fee for a book is never more than the price of the book.",
+                "existing": "LIB-5",
+                "changed": false
+              },
+              {
+                "title": "Renew once",
+                "wording": "A loan can be renewed once.",
+                "quote": "A loan can be renewed once.",
+                "existing": "LIB-6",
+                "changed": false
+              },
+              {
+                "title": "Renew twice",
+                "wording": "A member may renew the same loan twice.",
+                "quote": "A member may renew the same loan twice.",
+                "existing": "LIB-7",
+                "changed": false
+              }
+            ],
+            "questions": [
+              {
+                "text": "\"Popular books should have shorter loans\": how much, and by what measure?",
+                "quote": "Popular books should have shorter loans."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 333,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    }
+  ]
+}
