@@ -262,6 +262,12 @@ Settled while building model access ([T13](https://github.com/ahmedbinaasim/evid
 - **Consent** is kept per repository, provider and address in `evidry/local/consent.json`. `--yes-send` allows one run and is not kept.
 - **Logs** are `evidry/local/requests/<run>.jsonl`: each line holds what was sent after secrets were replaced, and the reply. `keep_logs: 0` keeps none.
 
+Settled while building record and replay ([T14](https://github.com/ahmedbinaasim/evidry/issues/36)), for the repeatable checks of section 15:
+
+- `EVIDRY_RECORD=<file>` makes real calls and keeps each reply in the file, which starts afresh; `EVIDRY_REPLAY=<file>` plays them back. Replay makes no request of any kind, needs no key and asks for no permission, since nothing is sent, but it still counts the cost and keeps to the spending limit.
+- A reply is found by a key made from the provider, the model, the instructions, the prompt, the shape asked for and the most it may write, with line endings made alike so that a recording made on one system works on another. The same request made twice has two replies, played in order.
+- A request that was not recorded fails and says so; it never falls back on a real call, which is how a change in what Evidry asks shows. A recording holds the request after secrets were replaced, so it holds none, and is meant to be committed with the tests that use it.
+
 ## 13. Structure
 
 Written in TypeScript. The core is a library; the command line is a layer over it, so later surfaces can use the same core. Nothing assumes every runnable test is a unit test.

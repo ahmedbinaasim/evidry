@@ -37,6 +37,8 @@ export interface Usage {
 }
 
 export interface TransportRequest {
+  /** What the call is for. Providers ignore it; a recording keeps it. */
+  purpose: Purpose;
   system: string;
   prompt: string;
   schema?: z.ZodType;
@@ -54,6 +56,8 @@ export interface TransportReply {
 
 /** One request to one model. The library sits behind this. */
 export interface Transport {
+  /** True when nothing leaves this machine, as when replies are replayed from a file. */
+  offline?: boolean;
   send(request: TransportRequest): Promise<TransportReply>;
 }
 

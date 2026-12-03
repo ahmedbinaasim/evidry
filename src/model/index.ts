@@ -5,6 +5,7 @@ export * from './files.js';
 export * from './log.js';
 export * from './prices.js';
 export * from './providers.js';
+export * from './recording.js';
 export * from './redact.js';
 export * from './service.js';
 export * from './spend.js';

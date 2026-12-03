@@ -7,6 +7,7 @@ import { ensureConsent } from './consent.js';
 import { RunLog, newRunId } from './log.js';
 import { endpointOf, sdkTransport } from './providers.js';
 import { redact, safeText, secretValues } from './redact.js';
+import { recordTransport, recordingsFromEnv, replayTransport, type Recordings } from './recording.js';
 import { Budget, type Estimate } from './spend.js';
 import {
   ModelConfigError,
@@ -30,6 +31,11 @@ export interface ServiceOptions {
   yesSend?: boolean;
   /** For tests: a stand-in for the provider. */
   transport?: (which: 'main' | 'check') => Transport;
+  /**
+   * Replies to replay from a file, or to record into one. Without this, EVIDRY_REPLAY and
+   * EVIDRY_RECORD in the environment ask for the same.
+   */
+  recordings?: Recordings;
   sleep?: (milliseconds: number) => Promise<void>;
   timeoutMs?: number;
 }
@@ -64,10 +70,21 @@ export class ModelService {
   private transport(which: 'main' | 'check'): Transport {
     let transport = this.transports.get(which);
     if (!transport) {
-      transport = this.options.transport?.(which) ?? sdkTransport(this.setting(which), this.options.env);
+      transport = this.options.transport?.(which) ?? this.recorded(which) ?? sdkTransport(this.setting(which), this.options.env);
       this.transports.set(which, transport);
     }
     return transport;
+  }
+
+  /** A transport that replays or records, if one was asked for. */
+  private recorded(which: 'main' | 'check'): Transport | undefined {
+    const recordings = this.options.recordings ?? recordingsFromEnv(this.options.env ?? process.env);
+    if (!recordings) return undefined;
+    const setting = this.setting(which);
+    const identity = { provider: setting.provider, model: setting.name };
+    return recordings.mode === 'replay'
+      ? replayTransport(recordings.file, identity, recordings)
+      : recordTransport(recordings.file, identity, sdkTransport(setting, this.options.env), recordings);
   }
 
   async call(call: ModelCall): Promise<ModelReply> {
@@ -86,10 +103,12 @@ export class ModelService {
     const estimate: Estimate = this.budget.estimate(setting.name, request);
     this.budget.assertFits(setting.name, estimate);
 
-    // 3. Permission to send, asked once per provider and address.
+    // 3. Permission to send, asked once per provider and address. Not needed when nothing is
+    // sent, as when recorded replies are played back.
+    const transport = this.transport(which);
     const host = new URL(endpoint.url).host;
     const key = `${endpoint.provider} ${host}`;
-    if (!this.consented.has(key)) {
+    if (!transport.offline && !this.consented.has(key)) {
       await ensureConsent({
         repository: this.options.repository,
         target: { provider: endpoint.provider, host },
@@ -113,7 +132,8 @@ export class ModelService {
     const sleep = this.options.sleep ?? pause;
     for (let attempt = 1; ; attempt++) {
       try {
-        const reply = await this.transport(which).send({
+        const reply = await transport.send({
+          purpose: call.purpose,
           system: request.system,
           prompt: request.prompt,
           schema: call.schema,
