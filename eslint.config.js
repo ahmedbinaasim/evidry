@@ -16,6 +16,9 @@ export default defineConfig(
       sourceType: 'commonjs',
       globals: {
         require: 'readonly',
+        __dirname: 'readonly',
+        console: 'readonly',
+        globalThis: 'readonly',
         process: 'readonly',
         global: 'writable',
         setTimeout: 'readonly',
