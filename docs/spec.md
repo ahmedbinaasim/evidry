@@ -123,6 +123,8 @@ A case is kept only when it names a rule, has concrete data and an observable ex
 
 Every case is proposed until a person approves it. Approved or hand-edited cases are never rewritten or deleted. When a rule's wording changes, its cases are marked stale and replacements are proposed beside them.
 
+How cases are written: rules go to the model 12 at a time, at most four new cases are kept for a rule, and a rule that already has a current case (approved, hand-written or proposed) gets no more. Rules in conflict or retired get none, and the run says so. Evidry rejects placeholders and empty parts itself; the check model then judges the three points (it tests its rule, has concrete data, has an observable result), and a case it did not judge is not kept. Repeats are looked for among the new cases and the cases in the same feature file; a case marked stale is not compared. Cases written by hand are adopted into state as they stand.
+
 A case never confirms a rule on its own. Manual test runs and their results are not tracked.
 
 ### Shapes of the rules and cases files

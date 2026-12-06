@@ -229,6 +229,436 @@
       ]
     },
     {
+      "key": "c28bb8319dbe2b19ef88eb01",
+      "purpose": "cases",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You write QA cases: manual checks that a person could carry out to see whether the system obeys a rule.\n\nYou are given rules, each with an ID and its status, and the cases that already exist for them. For each rule write the cases it still needs, no more than four, and none that repeat an existing case.\n\nA case has:\n- \"rules\": the IDs of the rules it tests, taken only from the list you were given. Most cases test one rule.\n- a short \"title\" saying what is tried.\n- \"type\": \"normal\" for a typical use, \"boundary\" for a value at the edge of what the rule allows or forbids, \"invalid input\" for something the rule says must be rejected.\n- \"preconditions\": what must be true first, with concrete values. May be empty.\n- \"steps\": one action each, with concrete data: real numbers, names and amounts, never placeholders such as \"some value\", \"X\" or \"<amount>\".\n- \"expected\": what a person can see or measure afterwards, with concrete values. \"It works\" and \"the system behaves correctly\" are not expected results.\n\nTake the behaviour only from the rule's wording. Do not guess what the code does, do not mention files, functions or classes, and do not invent behaviour the rule does not state. Where a rule is a limit, cover a value on each side of it. Answer only in the shape you were asked for.",
+        "prompt": "Rules that need cases:\nCHK-1 (proposed): The subtotal is the sum of price times quantity.\nCHK-2 (proposed): A quantity that is not a whole number of at least 1 is rejected.\nCHK-3 (proposed): A discount never reduces the amount below zero.\nCHK-4 (proposed): Shipping is free when the discounted amount is 5000 or more.\nCHK-5 (proposed): An empty cart costs nothing.\n\nExisting cases:\n(none yet)",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "cases": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The IDs of the rules this case tests, taken from the list you were given."
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "A short title saying what is tried, no more than twelve words."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "normal",
+                      "boundary",
+                      "invalid input"
+                    ]
+                  },
+                  "preconditions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "What must be true before the steps, with concrete values. May be empty."
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Numbered by the reader; each step is one action with concrete data."
+                  },
+                  "expected": {
+                    "type": "string",
+                    "description": "What a person can see or measure when the steps are done, with concrete values."
+                  }
+                },
+                "required": [
+                  "rules",
+                  "title",
+                  "type",
+                  "preconditions",
+                  "steps",
+                  "expected"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "cases"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 8000
+      },
+      "replies": [
+        {
+          "text": "{\"cases\":[{\"rules\":[\"CHK-1\"],\"title\":\"Typical values for CHK-1\",\"type\":\"normal\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare typical values for this rule: The subtotal is the sum of price times quantity.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: The subtotal is the sum of price times quantity.\"},{\"rules\":[\"CHK-1\"],\"title\":\"Typical values for CHK-1 (repeat)\",\"type\":\"normal\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare other typical values for this rule: The subtotal is the sum of price times quantity.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: The subtotal is the sum of price times quantity.\"},{\"rules\":[\"CHK-2\"],\"title\":\"Typical values for CHK-2\",\"type\":\"normal\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare typical values for this rule: A quantity that is not a whole number of at least 1 is rejected.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: A quantity that is not a whole number of at least 1 is rejected.\"},{\"rules\":[\"CHK-2\"],\"title\":\"Edge value for CHK-2\",\"type\":\"boundary\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare a value of TBD for the rule.\",\"Carry out the action.\"],\"expected\":\"The outcome is exactly what the rule says: A quantity that is not a whole number of at least 1 is rejected.\"},{\"rules\":[\"CHK-3\"],\"title\":\"Typical values for CHK-3\",\"type\":\"normal\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare typical values for this rule: A discount never reduces the amount below zero.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: A discount never reduces the amount below zero.\"},{\"rules\":[\"CHK-3\"],\"title\":\"Opposite of CHK-3 (contradicts)\",\"type\":\"invalid input\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare typical values for this rule: A discount never reduces the amount below zero.\",\"Carry out the action the rule describes.\"],\"expected\":\"The opposite of the rule happens: not (A discount never reduces the amount below zero.)\"},{\"rules\":[\"CHK-4\"],\"title\":\"Typical values for CHK-4\",\"type\":\"normal\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare typical values for this rule: Shipping is free when the discounted amount is 5000 or more.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more.\"},{\"rules\":[\"CHK-4\"],\"title\":\"Edge value for CHK-4\",\"type\":\"boundary\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare a value exactly at the limit in this rule: Shipping is free when the discounted amount is 5000 or more.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more.\"},{\"rules\":[\"CHK-5\"],\"title\":\"Typical values for CHK-5\",\"type\":\"normal\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare typical values for this rule: An empty cart costs nothing.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: An empty cart costs nothing.\"},{\"rules\":[\"CHK-5\"],\"title\":\"Edge value for CHK-5\",\"type\":\"boundary\",\"preconditions\":[\"The system is in its starting state, with no earlier activity.\"],\"steps\":[\"Prepare a value exactly at the limit in this rule: An empty cart costs nothing.\",\"Carry out the action the rule describes.\"],\"expected\":\"The outcome is exactly what the rule says: An empty cart costs nothing.\"}]}",
+          "object": {
+            "cases": [
+              {
+                "rules": [
+                  "CHK-1"
+                ],
+                "title": "Typical values for CHK-1",
+                "type": "normal",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare typical values for this rule: The subtotal is the sum of price times quantity.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: The subtotal is the sum of price times quantity."
+              },
+              {
+                "rules": [
+                  "CHK-1"
+                ],
+                "title": "Typical values for CHK-1 (repeat)",
+                "type": "normal",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare other typical values for this rule: The subtotal is the sum of price times quantity.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: The subtotal is the sum of price times quantity."
+              },
+              {
+                "rules": [
+                  "CHK-2"
+                ],
+                "title": "Typical values for CHK-2",
+                "type": "normal",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare typical values for this rule: A quantity that is not a whole number of at least 1 is rejected.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: A quantity that is not a whole number of at least 1 is rejected."
+              },
+              {
+                "rules": [
+                  "CHK-2"
+                ],
+                "title": "Edge value for CHK-2",
+                "type": "boundary",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare a value of TBD for the rule.",
+                  "Carry out the action."
+                ],
+                "expected": "The outcome is exactly what the rule says: A quantity that is not a whole number of at least 1 is rejected."
+              },
+              {
+                "rules": [
+                  "CHK-3"
+                ],
+                "title": "Typical values for CHK-3",
+                "type": "normal",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare typical values for this rule: A discount never reduces the amount below zero.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: A discount never reduces the amount below zero."
+              },
+              {
+                "rules": [
+                  "CHK-3"
+                ],
+                "title": "Opposite of CHK-3 (contradicts)",
+                "type": "invalid input",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare typical values for this rule: A discount never reduces the amount below zero.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The opposite of the rule happens: not (A discount never reduces the amount below zero.)"
+              },
+              {
+                "rules": [
+                  "CHK-4"
+                ],
+                "title": "Typical values for CHK-4",
+                "type": "normal",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare typical values for this rule: Shipping is free when the discounted amount is 5000 or more.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more."
+              },
+              {
+                "rules": [
+                  "CHK-4"
+                ],
+                "title": "Edge value for CHK-4",
+                "type": "boundary",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare a value exactly at the limit in this rule: Shipping is free when the discounted amount is 5000 or more.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more."
+              },
+              {
+                "rules": [
+                  "CHK-5"
+                ],
+                "title": "Typical values for CHK-5",
+                "type": "normal",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare typical values for this rule: An empty cart costs nothing.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: An empty cart costs nothing."
+              },
+              {
+                "rules": [
+                  "CHK-5"
+                ],
+                "title": "Edge value for CHK-5",
+                "type": "boundary",
+                "preconditions": [
+                  "The system is in its starting state, with no earlier activity."
+                ],
+                "steps": [
+                  "Prepare a value exactly at the limit in this rule: An empty cart costs nothing.",
+                  "Carry out the action the rule describes."
+                ],
+                "expected": "The outcome is exactly what the rule says: An empty cart costs nothing."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 131,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "key": "2dda89a29f573bd9b61d42b6",
+      "purpose": "case-check",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You check QA cases that another writer proposed. Each case names a rule. Judge each case on three points, using only the rule's wording.\n\n1. matchesRule: do the steps and the expected result really test that rule, and agree with it? A case whose expected result contradicts the rule, or tests something the rule does not say, is false.\n2. concrete: do the steps and preconditions use concrete values, with no placeholders?\n3. observable: is the expected result something a person can see or measure?\n\nBe strict: a case that fails a point must be reported as false for it, with the reason in one sentence. Use the labels exactly as given. Answer only in the shape you were asked for.",
+        "prompt": "Cases to check:\n\nC1\nRule CHK-1: The subtotal is the sum of price times quantity.\nCase: C1 [CHK-1; normal] Typical values for CHK-1: 1. Prepare typical values for this rule: The subtotal is the sum of price times quantity. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: The subtotal is the sum of price times quantity.\n\nC2\nRule CHK-1: The subtotal is the sum of price times quantity.\nCase: C2 [CHK-1; normal] Typical values for CHK-1 (repeat): 1. Prepare other typical values for this rule: The subtotal is the sum of price times quantity. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: The subtotal is the sum of price times quantity.\n\nC3\nRule CHK-2: A quantity that is not a whole number of at least 1 is rejected.\nCase: C3 [CHK-2; normal] Typical values for CHK-2: 1. Prepare typical values for this rule: A quantity that is not a whole number of at least 1 is rejected. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: A quantity that is not a whole number of at least 1 is rejected.\n\nC4\nRule CHK-3: A discount never reduces the amount below zero.\nCase: C4 [CHK-3; normal] Typical values for CHK-3: 1. Prepare typical values for this rule: A discount never reduces the amount below zero. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: A discount never reduces the amount below zero.\n\nC5\nRule CHK-3: A discount never reduces the amount below zero.\nCase: C5 [CHK-3; invalid input] Opposite of CHK-3 (contradicts): 1. Prepare typical values for this rule: A discount never reduces the amount below zero. 2. Carry out the action the rule describes. Expected: The opposite of the rule happens: not (A discount never reduces the amount below zero.)\n\nC6\nRule CHK-4: Shipping is free when the discounted amount is 5000 or more.\nCase: C6 [CHK-4; normal] Typical values for CHK-4: 1. Prepare typical values for this rule: Shipping is free when the discounted amount is 5000 or more. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more.\n\nC7\nRule CHK-4: Shipping is free when the discounted amount is 5000 or more.\nCase: C7 [CHK-4; boundary] Edge value for CHK-4: 1. Prepare a value exactly at the limit in this rule: Shipping is free when the discounted amount is 5000 or more. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more.\n\nC8\nRule CHK-5: An empty cart costs nothing.\nCase: C8 [CHK-5; normal] Typical values for CHK-5: 1. Prepare typical values for this rule: An empty cart costs nothing. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: An empty cart costs nothing.\n\nC9\nRule CHK-5: An empty cart costs nothing.\nCase: C9 [CHK-5; boundary] Edge value for CHK-5: 1. Prepare a value exactly at the limit in this rule: An empty cart costs nothing. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: An empty cart costs nothing.",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "checks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The label of the case, as given."
+                  },
+                  "matchesRule": {
+                    "type": "boolean",
+                    "description": "True when the steps and expected result really test the rule it names, and do not contradict it."
+                  },
+                  "concrete": {
+                    "type": "boolean",
+                    "description": "True when the steps use concrete values and no placeholders."
+                  },
+                  "observable": {
+                    "type": "boolean",
+                    "description": "True when the expected result is something a person can see or measure."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "description": "One sentence. When something is false, say what is wrong."
+                  }
+                },
+                "required": [
+                  "id",
+                  "matchesRule",
+                  "concrete",
+                  "observable",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "checks"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 4000
+      },
+      "replies": [
+        {
+          "text": "{\"checks\":[{\"id\":\"C1\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C2\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C3\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C4\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C5\",\"matchesRule\":false,\"concrete\":true,\"observable\":true,\"reason\":\"The expected result says the opposite of the rule.\"},{\"id\":\"C6\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C7\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C8\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"},{\"id\":\"C9\",\"matchesRule\":true,\"concrete\":true,\"observable\":true,\"reason\":\"It tests the rule.\"}]}",
+          "object": {
+            "checks": [
+              {
+                "id": "C1",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C2",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C3",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C4",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C5",
+                "matchesRule": false,
+                "concrete": true,
+                "observable": true,
+                "reason": "The expected result says the opposite of the rule."
+              },
+              {
+                "id": "C6",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C7",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C8",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              },
+              {
+                "id": "C9",
+                "matchesRule": true,
+                "concrete": true,
+                "observable": true,
+                "reason": "It tests the rule."
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 1075,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
+      "key": "e726d0a8b0f97587ffbbd10b",
+      "purpose": "duplicates",
+      "model": "anthropic/claude-haiku-5-5",
+      "request": {
+        "system": "You find QA cases that repeat each other. Two cases repeat each other when they test the same rule, with the same kind of condition, and expect the same outcome. A different value of the same kind, such as 3 items against 4 items, is still the same condition; a value on the other side of a limit is a different condition.\n\nYou are given new cases, labelled C1, C2 and so on, and the cases that already exist. Report each new case that repeats an existing case, or an earlier new case, and name that case in \"of\". Report nothing else. Answer only in the shape you were asked for.",
+        "prompt": "New cases:\nC1 [CHK-1; normal] Typical values for CHK-1: 1. Prepare typical values for this rule: The subtotal is the sum of price times quantity. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: The subtotal is the sum of price times quantity.\nC2 [CHK-1; normal] Typical values for CHK-1 (repeat): 1. Prepare other typical values for this rule: The subtotal is the sum of price times quantity. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: The subtotal is the sum of price times quantity.\nC3 [CHK-2; normal] Typical values for CHK-2: 1. Prepare typical values for this rule: A quantity that is not a whole number of at least 1 is rejected. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: A quantity that is not a whole number of at least 1 is rejected.\nC4 [CHK-3; normal] Typical values for CHK-3: 1. Prepare typical values for this rule: A discount never reduces the amount below zero. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: A discount never reduces the amount below zero.\nC6 [CHK-4; normal] Typical values for CHK-4: 1. Prepare typical values for this rule: Shipping is free when the discounted amount is 5000 or more. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more.\nC7 [CHK-4; boundary] Edge value for CHK-4: 1. Prepare a value exactly at the limit in this rule: Shipping is free when the discounted amount is 5000 or more. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: Shipping is free when the discounted amount is 5000 or more.\nC8 [CHK-5; normal] Typical values for CHK-5: 1. Prepare typical values for this rule: An empty cart costs nothing. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: An empty cart costs nothing.\nC9 [CHK-5; boundary] Edge value for CHK-5: 1. Prepare a value exactly at the limit in this rule: An empty cart costs nothing. 2. Carry out the action the rule describes. Expected: The outcome is exactly what the rule says: An empty cart costs nothing.\n\nExisting cases:\n(none)",
+        "schema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "duplicates": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The label of a new case that repeats another."
+                  },
+                  "of": {
+                    "type": "string",
+                    "description": "The label or ID of the case it repeats."
+                  }
+                },
+                "required": [
+                  "id",
+                  "of"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "duplicates"
+          ],
+          "additionalProperties": false
+        },
+        "maxOutputTokens": 2000
+      },
+      "replies": [
+        {
+          "text": "{\"duplicates\":[{\"id\":\"C2\",\"of\":\"C1\"}]}",
+          "object": {
+            "duplicates": [
+              {
+                "id": "C2",
+                "of": "C1"
+              }
+            ]
+          },
+          "usage": {
+            "inputTokens": 773,
+            "outputTokens": 400
+          },
+          "finishReason": "stop"
+        }
+      ]
+    },
+    {
       "key": "14250de5461a16c2b64b3355",
       "purpose": "rules",
       "model": "anthropic/claude-haiku-5-5",

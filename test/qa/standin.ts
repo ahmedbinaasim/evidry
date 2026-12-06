@@ -105,6 +105,30 @@ function listed(prompt: string): { id: string; wording: string }[] {
   return [...prompt.matchAll(/^([A-Z][A-Z0-9]*-\d+)(?: \(\w+\))?: (.*)$/gm)].map((m) => ({ id: m[1]!, wording: m[2]! }));
 }
 
+/**
+ * Cases as a model that writes them well, and a little carelessly, would: two for each rule listed,
+ * and for the first three rules one case that the checks must catch (a repeat, a placeholder, a case
+ * that contradicts its rule).
+ */
+function casesFor(rules: { id: string; wording: string }[]) {
+  const base = (id: string, wording: string, extra: Partial<{ title: string; steps: string[]; expected: string; type: string }> = {}) => ({
+    rules: [id],
+    title: `Typical values for ${id}`,
+    type: 'normal',
+    preconditions: ['The system is in its starting state, with no earlier activity.'],
+    steps: [`Prepare typical values for this rule: ${wording}`, 'Carry out the action the rule describes.'],
+    expected: `The outcome is exactly what the rule says: ${wording}`,
+    ...extra,
+  });
+  return rules.flatMap(({ id, wording }, i) => [
+    base(id, wording),
+    ...(i === 0 ? [base(id, wording, { title: `Typical values for ${id} (repeat)`, steps: [`Prepare other typical values for this rule: ${wording}`, 'Carry out the action the rule describes.'] })] : []),
+    ...(i === 1 ? [base(id, wording, { title: `Edge value for ${id}`, type: 'boundary', steps: ['Prepare a value of TBD for the rule.', 'Carry out the action.'] })] : []),
+    ...(i === 2 ? [base(id, wording, { title: `Opposite of ${id} (contradicts)`, type: 'invalid input', expected: `The opposite of the rule happens: not (${wording})` })] : []),
+    ...(i >= 3 ? [base(id, wording, { title: `Edge value for ${id}`, type: 'boundary', steps: [`Prepare a value exactly at the limit in this rule: ${wording}`, 'Carry out the action the rule describes.'] })] : []),
+  ]);
+}
+
 /** A transport that answers like a model that reads the sample documents well. */
 export function standIn(sample: Sample): Transport {
   const statements = [
@@ -131,6 +155,30 @@ export function standIn(sample: Sample): Transport {
       if (request.purpose === 'conflicts') {
         const [a, b] = sample.expected.conflicts[0]!.map((wording) => listed(request.prompt).find((r) => r.wording === wording)!.id);
         const reply = { conflicts: [{ a, b, reason: 'They give different values for the same thing.' }] };
+        return { text: JSON.stringify(reply), object: reply, usage, finishReason: 'stop' };
+      }
+      if (request.purpose === 'cases') {
+        const cases = casesFor(listed(request.prompt.split('Existing cases:')[0]!));
+        const reply = { cases };
+        return { text: JSON.stringify(reply), object: reply, usage, finishReason: 'stop' };
+      }
+      if (request.purpose === 'case-check') {
+        const checks = [...request.prompt.matchAll(/^(C\d+)\n(?:Rule .*\n)+Case: .*$/gm)].map((m) => {
+          const bad = m[0].includes('(contradicts)');
+          return {
+            id: m[1]!, matchesRule: !bad, concrete: true, observable: true,
+            reason: bad ? 'The expected result says the opposite of the rule.' : 'It tests the rule.',
+          };
+        });
+        const reply = { checks };
+        return { text: JSON.stringify(reply), object: reply, usage, finishReason: 'stop' };
+      }
+      if (request.purpose === 'duplicates') {
+        const fresh = [...request.prompt.split('Existing cases:')[0]!.matchAll(/^(C\d+) \[([^\]]*)\] (.*?):/gm)].map((m) => ({ label: m[1]!, rules: m[2]!, title: m[3]! }));
+        const duplicates = fresh
+          .filter((c) => c.title.includes('(repeat)'))
+          .map((c) => ({ id: c.label, of: fresh.find((d) => d.rules === c.rules && !d.title.includes('(repeat)'))!.label }));
+        const reply = { duplicates };
         return { text: JSON.stringify(reply), object: reply, usage, finishReason: 'stop' };
       }
       throw new Error(`The stand-in does not know ${request.purpose}`);
