@@ -39,3 +39,43 @@ export const conflictsReply = z.object({
 });
 
 export type ConflictsReply = z.infer<typeof conflictsReply>;
+
+export const casesReply = z.object({
+  cases: z.array(
+    z.object({
+      rules: z.array(z.string()).describe('The IDs of the rules this case tests, taken from the list you were given.'),
+      title: z.string().describe('A short title saying what is tried, no more than twelve words.'),
+      type: z.enum(['normal', 'boundary', 'invalid input']),
+      preconditions: z.array(z.string()).describe('What must be true before the steps, with concrete values. May be empty.'),
+      steps: z.array(z.string()).describe('Numbered by the reader; each step is one action with concrete data.'),
+      expected: z.string().describe('What a person can see or measure when the steps are done, with concrete values.'),
+    }),
+  ),
+});
+
+export type CasesReply = z.infer<typeof casesReply>;
+
+export const checkReply = z.object({
+  checks: z.array(
+    z.object({
+      id: z.string().describe('The label of the case, as given.'),
+      matchesRule: z.boolean().describe('True when the steps and expected result really test the rule it names, and do not contradict it.'),
+      concrete: z.boolean().describe('True when the steps use concrete values and no placeholders.'),
+      observable: z.boolean().describe('True when the expected result is something a person can see or measure.'),
+      reason: z.string().describe('One sentence. When something is false, say what is wrong.'),
+    }),
+  ),
+});
+
+export type CheckReply = z.infer<typeof checkReply>;
+
+export const duplicatesReply = z.object({
+  duplicates: z.array(
+    z.object({
+      id: z.string().describe('The label of a new case that repeats another.'),
+      of: z.string().describe('The label or ID of the case it repeats.'),
+    }),
+  ),
+});
+
+export type DuplicatesReply = z.infer<typeof duplicatesReply>;

@@ -1,17 +1,16 @@
 // `qa`, rules half: the three samples with recorded replies, and the checks Evidry makes itself.
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadAll, loadRules, printRules } from '../../src/files/index.js';
-import { ModelService, recordTransport } from '../../src/model/index.js';
+import { ModelService } from '../../src/model/index.js';
 import { proposeRules } from '../../src/qa/index.js';
 import { loadAllState } from '../../src/state/index.js';
 import { folder } from '../runner/helpers.js';
 import { scripted, settingsWith } from '../model/helpers.js';
-import { SAMPLES, type Sample, samples, standIn, wordingOf } from './standin.js';
+import { recordingOf as recordings } from './recorder.js';
+import { SAMPLES, type Sample, samples, wordingOf } from './standin.js';
 
-const recordings = (sample: Sample) => join(import.meta.dirname, 'recordings', `${sample.name}.json`);
-const identity = { provider: 'anthropic', model: 'claude-haiku-5-5' };
 const settings = settingsWith();
 
 /** A new repository holding only the sample's requirement documents. */
@@ -23,19 +22,6 @@ function repositoryOf(sample: Sample): string {
 
 const replaying = (repository: string, sample: Sample) =>
   new ModelService({ repository, settings, env: {}, recordings: { file: recordings(sample), mode: 'replay' } });
-
-// Run with EVIDRY_RECORD_QA=1 to make the recordings again, after changing what Evidry asks.
-beforeAll(async () => {
-  if (!process.env.EVIDRY_RECORD_QA) return;
-  for (const sample of SAMPLES) {
-    const recorder = recordTransport(recordings(sample), identity, standIn(sample));
-    const repository = repositoryOf(sample);
-    for (let run = 0; run < 2; run++) {
-      const service = new ModelService({ repository, settings, env: {}, transport: () => recorder, yesSend: true });
-      await proposeRules({ repository, settings, service, files: [sample.document], env: {} });
-    }
-  }
-}, 60_000);
 
 describe.each(SAMPLES)('qa on the $name sample', (sample) => {
   const wanted = Object.values(sample.expected.rules).map((rule) => wordingOf(rule.says));

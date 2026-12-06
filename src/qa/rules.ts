@@ -86,7 +86,7 @@ export function locate(text: string, quote: string): string | undefined {
 }
 
 /** The reply in the shape that was asked for, or a message saying it was not. Nothing is written then. */
-function understood<T>(schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } }, value: unknown, what: string): T {
+export function understood<T>(schema: { safeParse(value: unknown): { success: true; data: T } | { success: false } }, value: unknown, what: string): T {
   const parsed = schema.safeParse(value);
   if (!parsed.success) throw new Error(`The model's answer about ${what} was not in the shape asked for, so nothing was changed. Try again.`);
   return parsed.data;
