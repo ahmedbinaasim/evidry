@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { qa } from './commands/qa.js';
+import { unit } from './commands/unit.js';
 import type { Context, Output } from './commands/context.js';
 import { FileProblem } from './files/index.js';
 import { ConsentError, ModelConfigError, ModelError, SpendLimitError } from './model/index.js';
@@ -13,12 +14,14 @@ export type { Context, Output } from './commands/context.js';
 const HELP = `Usage: evidry <command> [options]
 
 Writes unit tests and QA cases, and shows the evidence for each one.
-This is an unfinished build: only "qa" is available so far, and it writes rules.
+This is an unfinished build: "qa" and "unit" are available so far.
 
 Commands:
-  qa <file>...   Propose rules and open questions from requirement files
+  qa <file>...    Propose rules, open questions and QA cases from requirement files
+  unit <path>...  Write unit tests for files or folders, and keep those that prove something
 
 Options:
+  --feature <name>  With unit: use only the rules of one feature
   --dry-run      List what would be sent and a rough cost, without calling a model
   --yes-send     Allow sending to the model for this run only
   -h, --help     Show this help
@@ -38,6 +41,7 @@ function parse(args: string[]) {
       version: { type: 'boolean', short: 'v' },
       'dry-run': { type: 'boolean' },
       'yes-send': { type: 'boolean' },
+      feature: { type: 'string' },
     },
   });
 }
@@ -80,7 +84,7 @@ export async function run(args: string[], output: Output, context: Context = def
     output.out(parsed.values.version ? version() : HELP);
     return 0;
   }
-  if (command !== 'qa') {
+  if (command !== 'qa' && command !== 'unit') {
     output.err(`Unknown command: ${command}`);
     return 2;
   }
@@ -92,12 +96,10 @@ export async function run(args: string[], output: Output, context: Context = def
   try {
     const repository = findRepository(context.cwd);
     const settings = loadSettings(repository);
-    const files = rest.map((path) => relative(repository, resolve(context.cwd, path)));
-    return await qa(
-      { files, dryRun: Boolean(parsed.values['dry-run']), yesSend: Boolean(parsed.values['yes-send']), repository, settings },
-      output,
-      context,
-    );
+    const files = rest.map((path) => relative(repository, resolve(context.cwd, path)) || '.');
+    const common = { dryRun: Boolean(parsed.values['dry-run']), yesSend: Boolean(parsed.values['yes-send']), repository, settings };
+    if (command === 'unit') return await unit({ ...common, paths: files, feature: parsed.values.feature }, output, context);
+    return await qa({ ...common, files }, output, context);
   } catch (error) {
     output.err(describe(error));
     return 2;
