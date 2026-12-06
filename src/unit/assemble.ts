@@ -61,7 +61,7 @@ export type Verdict =
   /** It threw something that is not an expectation, or ran too long, or was skipped. */
   | { kind: 'unfit'; message: string };
 
-const named = (test: TestResult, name: string) =>
+export const named = (test: Pick<TestResult, 'name'>, name: string) =>
   test.name === name || test.name.endsWith(` ${name}`) || test.name.endsWith(`::${name}`) || test.name.endsWith(` > ${name}`);
 
 export function verdictOf(report: TestRunReport, file: string, name: string): Verdict {

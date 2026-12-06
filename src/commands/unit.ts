@@ -2,6 +2,7 @@
 // repeated, judged, and the rules they prove confirmed. What fails on an expectation is listed; it is not yet set aside.
 import { join } from 'node:path';
 import { dryRun, estimateTokens, formatDryRun, ModelService, money } from '../model/index.js';
+import { updateResults } from '../report/results.js';
 import { createRunner, type Runner } from '../runner/index.js';
 import { excluder } from '../runner/exclude.js';
 import type { Settings } from '../settings.js';
@@ -49,6 +50,17 @@ export async function unit(options: UnitOptions, output: Output, context: Contex
     env: context.env,
     announce: (text) => output.out(text),
   });
+  updateResults(repository, (results) => ({
+    ...results,
+    unit: {
+      date: new Date().toISOString().slice(0, 10),
+      notReached: result.notReached,
+      projects: result.projects.map((p) => ({
+        project: p.project, dropped: p.dropped, unconfirmed: p.unconfirmed, notes: p.notes,
+        baseline: p.baseline, kept: p.kept.map((t) => t.name), held: p.held.map((h) => h.id),
+      })),
+    },
+  }));
   output.out(summary(result));
   // Findings that need a person: a suspected bug, a failure nobody can explain, a kept test that now fails.
   return result.projects.some((p) => p.held.length > 0 || p.later.length > 0) ? 1 : 0;

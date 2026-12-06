@@ -199,6 +199,13 @@ Settled while building steps 1 to 8 ([T24](https://github.com/ahmedbinaasim/evid
 
 Re-runs linked tests, makes no model calls, prints a summary and writes `evidry/report.md`: rule states and flags with their evidence, the change used to confirm each rule, suspected bugs and unexplained failures, tests failing and not yet judged, conflicts, stale items, retired rules still referenced, flaky or already failing tests, and what was dropped and why. Tests that record current behaviour are marked.
 
+Settled while building `report` ([T27](https://github.com/ahmedbinaasim/evidry/issues/49)):
+
+- It runs the whole of each project's test suite `repeat_runs` times, so that failing and flaky tests are seen, and links tests to rules by their `evidry:` markers and by what the state remembered. It calls no model and asks for no consent.
+- **States**, in this order of precedence: Contradicted (a suspected bug is held against an approved rule that is not in conflict); Confirmed (a confirmation for the rule's current wording whose test passes now, or a check by a person); Linked (a test or a case that is not retired names it); Untested. Not approved and Retired follow the rule's own status. **Flags:** stale (marks exist, none for the current wording), code changed since (only on a confirmed rule), in conflict, manual cases only (approved, cases but no test).
+- A kept test that fails every time and is not held is "failing, not yet judged". **Exit code 1** when there is a suspected bug or unexplained failure held, a failing test not yet judged, or a conflict; otherwise 0.
+- `qa` and `unit` save what they dropped and why in `evidry/local/results.json` (version 1), and `report` reads it for "left out of the last runs", and adds its own part. A results file that cannot be read is replaced; one of a newer version stops Evidry.
+
 ## 9. State and change detection
 
 Committed state, one file per feature, holds only what cannot be worked out again from the files: what each approved rule, test and case looked like when last checked; rule confirmations including the breaking change; "checked" marks; rejected held tests; the highest ID used. Tests with no rule are recorded in `state/_unlinked.json` **[C6]**.
