@@ -2,6 +2,7 @@
 // rules, open questions, conflicts and proposed changes; QA cases follow in the next task.
 import { dryRun, formatDryRun, ModelService, money, estimateTokens } from '../model/index.js';
 import { type CasesResult, proposeCases, proposeRules, readRequirements, type RulesResult, RULES_SYSTEM } from '../qa/index.js';
+import { updateResults } from '../report/results.js';
 import type { Settings } from '../settings.js';
 import type { Context, Output } from './context.js';
 
@@ -40,6 +41,17 @@ export async function qa(options: QaOptions, output: Output, context: Context): 
   });
   const result = await proposeRules({ repository, settings, service, files: options.files, env: context.env });
   const cases = await proposeCases({ repository, service, features: result.files.map((file) => file.feature) });
+  updateResults(repository, (results) => ({
+    ...results,
+    qa: {
+      date: new Date().toISOString().slice(0, 10),
+      dropped: [
+        ...result.dropped.map((d) => ({ what: `${d.file}: ${d.what}`, reason: d.reason })),
+        ...cases.dropped.map((d) => ({ what: d.what, reason: d.reason })),
+      ],
+      skipped: cases.skipped,
+    },
+  }));
   output.out(summary(result, cases));
   return result.conflicts.length > 0 ? 1 : 0;
 }

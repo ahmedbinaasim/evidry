@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { qa } from './commands/qa.js';
+import { reportCommand } from './commands/report.js';
 import { unit } from './commands/unit.js';
 import type { Context, Output } from './commands/context.js';
 import { FileProblem } from './files/index.js';
@@ -14,11 +15,12 @@ export type { Context, Output } from './commands/context.js';
 const HELP = `Usage: evidry <command> [options]
 
 Writes unit tests and QA cases, and shows the evidence for each one.
-This is an unfinished build: "qa" and "unit" are available so far.
+This is an unfinished build: "qa", "unit" and "report" are available so far.
 
 Commands:
   qa <file>...    Propose rules, open questions and QA cases from requirement files
   unit <path>...  Write unit tests for files or folders, and keep those that prove something
+  report          Re-run the linked tests and say what each rule stands on; no model is called
 
 Options:
   --feature <name>  With unit: use only the rules of one feature
@@ -84,7 +86,7 @@ export async function run(args: string[], output: Output, context: Context = def
     output.out(parsed.values.version ? version() : HELP);
     return 0;
   }
-  if (command !== 'qa' && command !== 'unit') {
+  if (command !== 'qa' && command !== 'unit' && command !== 'report') {
     output.err(`Unknown command: ${command}`);
     return 2;
   }
@@ -98,6 +100,7 @@ export async function run(args: string[], output: Output, context: Context = def
     const settings = loadSettings(repository);
     const files = rest.map((path) => relative(repository, resolve(context.cwd, path)) || '.');
     const common = { dryRun: Boolean(parsed.values['dry-run']), yesSend: Boolean(parsed.values['yes-send']), repository, settings };
+    if (command === 'report') return await reportCommand({ repository, settings }, output, context);
     if (command === 'unit') return await unit({ ...common, paths: files, feature: parsed.values.feature }, output, context);
     return await qa({ ...common, files }, output, context);
   } catch (error) {
