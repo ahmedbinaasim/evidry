@@ -26,3 +26,12 @@ export const repairReply = z.object({
   header: z.string(),
   code: z.string(),
 });
+
+export const breakReply = z.object({
+  possible: z.boolean().describe('False when no small change to the code can break this one rule.'),
+  reason: z.string().describe('When not possible, why. Otherwise empty.'),
+  file: z.string().describe('The file to change, as given.'),
+  find: z.string().describe('Text copied exactly from the function, occurring once in the file, which the change replaces. One line where possible.'),
+  replace: z.string().describe('What it is replaced with. The code must still be valid.'),
+  description: z.string().describe('One sentence saying what was changed and how that breaks the rule.'),
+});

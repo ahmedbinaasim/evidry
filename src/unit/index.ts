@@ -12,14 +12,14 @@ import type { Project, SourceFunction, TestRunReport } from '../plugins/types.js
 import { type Runner } from '../runner/index.js';
 import { excluder } from '../runner/exclude.js';
 import type { Settings } from '../settings.js';
-import { loadAllState, recordTest, UNLINKED, updateState } from '../state/index.js';
+import { loadAllState, recordConfirmation, recordTest, UNLINKED, updateState } from '../state/index.js';
 import { understood } from '../qa/rules.js';
 import { assemble, type Candidate, mergeHeaders, sameAssertions, verdictOf } from './assemble.js';
 import {
-  type CaseBrief, type FunctionBrief, MATCH_SYSTEM, matchPrompt, REPAIR_SYSTEM, repairPrompt, type RuleBrief,
+  BREAK_SYSTEM, breakPrompt, type CaseBrief, type FunctionBrief, MATCH_SYSTEM, matchPrompt, REPAIR_SYSTEM, repairPrompt, type RuleBrief,
   TESTS_SYSTEM, testsPrompt,
 } from './prompts.js';
-import { matchReply, repairReply, testsReply } from './schema.js';
+import { breakReply, matchReply, repairReply, testsReply } from './schema.js';
 import { sourceFiles } from './sources.js';
 
 export interface UnitOptions {
@@ -36,6 +36,8 @@ export interface UnitOptions {
   env?: Record<string, string | undefined>;
   /** Told what is about to happen, such as the estimated cost, before a model is called. */
   announce?: (text: string) => void;
+  /** For tests: today. */
+  now?: () => Date;
 }
 
 export interface KeptTest {
@@ -62,6 +64,10 @@ export interface ProjectOutcome {
   dropped: Dropped[];
   /** Tests that ran and failed on an expectation. Later steps decide what they mean. */
   failing: { name: string; rules: string[]; file: string; message: string }[];
+  /** Approved rules a kept test was shown to prove, with the change that made it fail. */
+  confirmed: { rule: string; test: string; change: string }[];
+  /** Approved rules with a linked test that could not be confirmed, and why. */
+  unconfirmed: { rule: string; reason: string }[];
   coverage: { file: string; before?: number; after?: number }[];
   files: string[];
   notes: string[];
@@ -132,7 +138,7 @@ class ProjectRun {
     this.outcome = {
       project: project.path,
       baseline: { passing: 0, failing: [], flaky: [] },
-      kept: [], dropped: [], failing: [], coverage: [], files: [], notes: [],
+      kept: [], dropped: [], failing: [], confirmed: [], unconfirmed: [], coverage: [], files: [], notes: [],
     };
   }
 
@@ -145,7 +151,7 @@ class ProjectRun {
   }
 
   private async call<T>(
-    purpose: 'rule-matching' | 'test-generation' | 'test-repair',
+    purpose: 'rule-matching' | 'test-generation' | 'test-repair' | 'rule-break',
     system: string, prompt: string, schema: Parameters<ModelService['call']>[0]['schema'], max: number,
   ): Promise<unknown> {
     try {
@@ -237,6 +243,60 @@ class ProjectRun {
       return { outcome: this.outcome, stopped: true };
     }
     return { outcome: this.outcome, stopped: false };
+  }
+
+  /** 7. Breaks one rule in the session's copy and sees whether a linked test fails on what it expects. */
+  private async confirm(
+    rule: string,
+    tests: Candidate[],
+    inputs: { fn: SourceFunction; label: string; code: string; rules: RuleBrief[] }[],
+    rel: string,
+    source: string,
+    ids: Map<Candidate, string>,
+  ): Promise<{ ok: true } | { ok: false; reason: string }> {
+    const { session } = this;
+    const no = (reason: string) => ({ ok: false as const, reason });
+    const targets = inputs.filter((i) => i.rules.some((r) => r.id === rule));
+    if (targets.length === 0) return no('no function was matched to it');
+    const object = await this.call('rule-break', BREAK_SYSTEM, breakPrompt(this.briefOf(rule), targets.map((t) => ({ file: t.fn.file, label: t.label, code: t.code }))), breakReply, 1500);
+    const made = understood(breakReply, object, 'the change that breaks the rule');
+    if (!made.possible) return no(made.reason.trim() || 'no suitable change was found');
+
+    const target = targets.find((t) => t.fn.file === made.file);
+    if (!target || !made.find.trim() || made.find === made.replace) return no('the change proposed was not usable');
+    const path = join(session.dir, target.fn.file);
+    const original = readFileSync(path, 'utf8');
+    const at = original.indexOf(made.find);
+    if (at < 0 || original.indexOf(made.find, at + 1) >= 0) return no('the change proposed does not match the code exactly once');
+    const line = original.slice(0, at).split('\n').length;
+    if (!targets.some((t) => t.fn.file === made.file && line >= t.fn.startLine && line <= t.fn.endLine)) {
+      return no('the change proposed is outside the code the rule is about');
+    }
+
+    let report: TestRunReport;
+    try {
+      writeFileSync(path, original.slice(0, at) + made.replace + original.slice(at + made.find.length));
+      report = await this.plugins.runner.run(session, { files: [rel] });
+    } finally {
+      writeFileSync(path, original);
+    }
+    if (report.status !== 'completed' || report.loadErrors.some((e) => e.file === rel)) return no('the broken code could not be run');
+    const failed = tests.find((c) => verdictOf(report, rel, c.name).kind === 'wrong');
+    if (!failed) return no('every linked test still passes when the rule is broken');
+
+    const change = `${target.fn.file} line ${line}: "${made.find.trim()}" became "${made.replace.trim()}". ${made.description.trim()}`.slice(0, 400);
+    const { feature } = this.rules.get(rule)!;
+    const code = Object.fromEntries(targets.map((t) => [t.label, t.code]));
+    updateState(this.options.repository, feature, (state) =>
+      recordConfirmation(state, {
+        rule, wording: this.rules.get(rule)!.rule.wording, test: ids.get(failed)!, change,
+        date: (this.options.now?.() ?? new Date()).toISOString().slice(0, 10), code,
+      }),
+    );
+    this.confirmed.add(rule);
+    this.outcome.confirmed.push({ rule, test: failed.name, change });
+    void source;
+    return { ok: true };
   }
 
   private briefOf(id: string): RuleBrief {
@@ -346,7 +406,7 @@ class ProjectRun {
   /** 3 to 6 for the functions of one source file. */
   private async testFile(
     source: string,
-    inputs: { fn: SourceFunction; label: string; rules: RuleBrief[]; cases: CaseBrief[]; prompt: string }[],
+    inputs: { fn: SourceFunction; label: string; code: string; rules: RuleBrief[]; cases: CaseBrief[]; prompt: string }[],
   ): Promise<void> {
     const { session, plugins } = this;
     const prefix = plugins.language.commentPrefix;
@@ -486,6 +546,30 @@ class ProjectRun {
       }
     }
     for (const c of stable) if (!keep.has(c)) drop(c.name, 'it catches no planted bug that the other tests miss, and confirms no rule that nothing else has; added coverage alone is not enough');
+
+    // 7. Confirm approved rules: break each one in the copy, and see the linked test fail.
+    candidates = stable.filter((c) => keep.has(c));
+    if (candidates.length > 0) {
+      write(text());
+      const rules = new Map<string, Candidate[]>();
+      for (const c of candidates) {
+        for (const id of c.rules) {
+          if (this.rules.get(id)?.rule.status === 'approved' && !this.confirmed.has(id)) rules.set(id, [...(rules.get(id) ?? []), c]);
+        }
+      }
+      for (const [rule, tests] of rules) {
+        const found = await this.confirm(rule, tests, inputs, rel, source, ids);
+        if (found.ok) continue;
+        this.outcome.unconfirmed.push({ rule, reason: found.reason });
+        // A test kept only for this rule has nothing else to show.
+        for (const c of tests) {
+          if (keep.get(c)?.startsWith('is the first test for approved rule') && keep.get(c)!.endsWith(rule)) {
+            keep.delete(c);
+            drop(c.name, `it was kept only for ${rule}, which could not be confirmed: ${found.reason}`);
+          }
+        }
+      }
+    }
 
     // Write only what was kept, as a new file.
     const kept = stable.filter((c) => keep.has(c));
