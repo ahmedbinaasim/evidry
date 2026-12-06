@@ -9,7 +9,7 @@ import { createRunner } from '../../src/runner/index.js';
 import { parseSettings } from '../../src/settings.js';
 import { loadAllState } from '../../src/state/index.js';
 import { proposeTests } from '../../src/unit/index.js';
-import { MATCH_SYSTEM, REPAIR_SYSTEM, TESTS_SYSTEM } from '../../src/unit/prompts.js';
+import { BREAK_SYSTEM, MATCH_SYSTEM, REPAIR_SYSTEM, TESTS_SYSTEM } from '../../src/unit/prompts.js';
 import { folder } from '../runner/helpers.js';
 import { stubLanguage, stubRunner } from '../plugins/stub/plugins.js';
 
@@ -31,6 +31,11 @@ A stay of 7 nights or fewer costs the nightly rate times the nights.
 Status: approved
 
 A price is always a whole number.
+
+## BKG-4: Nights are counted between dates
+Status: approved
+
+One night is charged for each day from check-in to check-out.
 `;
 
 const HEADER = "const { price } = require('../src/booking');\nconst room = { name: 'Blue', capacity: 2, rate: 10000 };";
@@ -44,6 +49,7 @@ const PRICE_TESTS = [
   test('price is a number', [], "it('price is a number', () => {\n  expect(typeof price(room, '2027-03-01', '2027-03-04')).toBe('number');\n});"),
   test('price is wrong', ['BKG-1'], "it('price is wrong', () => {\n  expect(price(room, '2027-03-01', '2027-03-04')).toBe(1);\n});"),
   test('flips', [], "it('flips', () => {\n  const fs = require('fs');\n  let n = 0;\n  try { n = Number(fs.readFileSync('.flip', 'utf8')); } catch (e) { n = 0; }\n  fs.writeFileSync('.flip', String(n + 1));\n  expect(n % 2).toBe(0);\n});"),
+  test('counts three nights', ['BKG-4'], "it('counts three nights', () => {\n  expect(price(room, '2027-03-01', '2027-03-04')).toBe(30000);\n});"),
   test('needs setup', ['BKG-3'], wrapped('needs setup', '30000')),
   test('needs other setup', [], wrapped('needs other setup', '30000')),
 ];
@@ -58,12 +64,20 @@ function model(): { transport: Transport; asked: string[] } {
       async send(request) {
         if (request.system === MATCH_SYSTEM) {
           asked.push('match');
-          return reply({ functions: [{ name: 'src/booking.js::price', rules: ['BKG-1', 'BKG-2', 'BKG-3', 'BKG-9'] }] });
+          return reply({ functions: [{ name: 'src/booking.js::price', rules: ['BKG-1', 'BKG-2', 'BKG-3', 'BKG-4', 'BKG-9'] }] });
         }
         if (request.system === TESTS_SYSTEM) {
           const label = /Function (\S+):/.exec(request.prompt)![1]!;
           asked.push(`tests ${label}`);
           return reply(label === 'src/booking.js::price' ? { header: HEADER, tests: PRICE_TESTS } : { header: '', tests: [] });
+        }
+        if (request.system === BREAK_SYSTEM) {
+          const rule = /Rule (BKG-\d+):/.exec(request.prompt)![1]!;
+          asked.push(`break ${rule}`);
+          const change = (find: string, replace: string) => reply({ possible: true, reason: '', file: 'src/booking.js', find, replace, description: `Changed ${find}.` });
+          if (rule === 'BKG-1') return change('Math.round(full * 0.9)', 'full');
+          if (rule === 'BKG-3') return change('room.rate * count', 'room.rate * count + 0.5');
+          return reply({ possible: false, reason: 'No small change breaks only this rule.', file: '', find: '', replace: '', description: '' });
         }
         if (request.system === REPAIR_SYSTEM) {
           const name = /it\('([^']+)'/.exec(request.prompt)![1]!;
@@ -90,6 +104,7 @@ async function setUp(extra = '') {
   const run = () => proposeTests({
     repository, settings, service, runner, paths: ['src/booking.js'], env: {},
     plugins: () => ({ language: stubLanguage, runner: stubRunner }),
+    now: () => new Date('2026-12-06T10:00:00Z'),
   });
   return { repository, run, asked: fake.asked };
 }
@@ -126,7 +141,14 @@ describe('unit on the booking sample', () => {
       'price is a number': expect.stringContaining('added coverage alone is not enough'),
       flips: expect.stringContaining('flaky'),
       'needs other setup': expect.stringContaining('the repair changed what the test expects'),
+      'counts three nights': expect.stringContaining('kept only for BKG-4, which could not be confirmed: No small change breaks only this rule.'),
     });
+    // 7. Obeyed rules are confirmed by the change that makes their test fail; the break of the
+    // rule that cannot be broken is not guessed at.
+    expect(outcome.confirmed.map((c) => [c.rule, c.test])).toEqual([['BKG-1', 'eight nights get ten percent off'], ['BKG-3', 'needs setup']]);
+    expect(outcome.confirmed[0]!.change).toContain('"Math.round(full * 0.9)" became "full"');
+    expect(outcome.unconfirmed).toEqual([{ rule: 'BKG-4', reason: 'No small change breaks only this rule.' }]);
+    expect(asked.filter((a) => a.startsWith('break '))).toEqual(['break BKG-1', 'break BKG-4', 'break BKG-3']);
     expect(outcome.failing.map((f) => [f.name, f.rules])).toEqual([['price is wrong', ['BKG-1']]]);
     expect(outcome.coverage[0]).toMatchObject({ file: 'src/booking.js' });
     expect(outcome.coverage[0]!.after!).toBeGreaterThanOrEqual(outcome.coverage[0]!.before!);
@@ -149,7 +171,13 @@ describe('unit on the booking sample', () => {
     const state = loadAllState(repository);
     expect(Object.keys(state.byFeature.booking!.tests)).toHaveLength(3);
     expect(Object.values(state.byFeature.booking!.tests).map((t) => t.rules)).toContainEqual(['BKG-2']);
-    expect(result.calls).toBe(1 + 9 + 2);
+    const confirmations = state.byFeature.booking!.rules;
+    expect(Object.keys(confirmations).sort()).toEqual(['BKG-1', 'BKG-3']);
+    expect(confirmations['BKG-1']!.confirmations[0]).toMatchObject({ test: expect.stringContaining('eight nights'), date: '2026-12-06' });
+    expect(Object.keys(confirmations['BKG-1']!.confirmations[0]!.code)).toEqual(['src/booking.js::price']);
+    // The break was made in the copy only.
+    expect(readFileSync(join(repository, 'src', 'booking.js'), 'utf8')).toBe(readFileSync(join(sample, 'src', 'booking.js'), 'utf8'));
+    expect(result.calls).toBe(1 + 9 + 2 + 3);
   }, 240_000);
 
   it('stops at the spending limit and says what it did not reach', async () => {

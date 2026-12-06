@@ -1,5 +1,5 @@
-// `evidry unit <path>...` (spec sections 3 and 7), steps 1 to 6: tests are written, repaired,
-// repeated and judged. What fails on an expectation is listed; it is not yet set aside.
+// `evidry unit <path>...` (spec sections 3 and 7), steps 1 to 7: tests are written, repaired,
+// repeated, judged, and the rules they prove confirmed. What fails on an expectation is listed; it is not yet set aside.
 import { join } from 'node:path';
 import { dryRun, estimateTokens, formatDryRun, ModelService, money } from '../model/index.js';
 import { createRunner, type Runner } from '../runner/index.js';
@@ -67,6 +67,8 @@ export function summary(result: UnitResult): string {
     for (const t of p.kept) {
       lines.push(`    ${t.name}: ${t.reason}${t.unapproved.length ? ` (depends on unapproved ${t.unapproved.join(', ')})` : ''}`);
     }
+    for (const c of p.confirmed) lines.push(`  ${c.rule} confirmed: "${c.test}" fails when the code is changed. ${c.change}`);
+    for (const u of p.unconfirmed) lines.push(`  ${u.rule} stays linked, not confirmed: ${u.reason}`);
     if (p.dropped.length > 0) {
       lines.push(`  ${plural(p.dropped.length, 'test')} left out:`);
       for (const d of p.dropped) lines.push(`    ${d.name}: ${d.reason}`);

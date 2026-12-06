@@ -82,3 +82,17 @@ export function testsPrompt(input: TestsPromptInput): string {
 export function repairPrompt(input: { header: string; code: string; reported: string; framework: string }): string {
   return `Framework: ${input.framework}.\n\nHeader:\n<code>\n${input.header}\n</code>\n\nTest:\n<code>\n${input.code}\n</code>\n\nThe runner reported:\n<output>\n${input.reported}\n</output>`;
 }
+
+export const BREAK_SYSTEM = `You help check that a test really proves a rule. You are given one rule and the code that is meant to carry it out. Write one small change to the code that makes the code break that rule, and nothing else.
+
+- The change must break this rule only: other behaviour stays as it was, and the code stays valid and still runs.
+- Change a value, an operator, a condition or a returned value that the rule is about. Do not delete the function, throw an error everywhere, or change what other rules say.
+- "find" is text copied exactly from the code you were given, which appears once in its file. "replace" is what it becomes.
+- If no small change can break exactly this rule, say it is not possible and why. Do not guess.
+
+Answer only in the shape you were asked for.`;
+
+export function breakPrompt(rule: RuleBrief, targets: { file: string; label: string; code: string }[]): string {
+  const code = targets.map((t) => `Function ${t.label} in file ${t.file}:\n<code>\n${t.code}\n</code>`).join('\n\n');
+  return `Rule ${rule.id}: ${oneLine(rule.wording)}\n\n${code}`;
+}
