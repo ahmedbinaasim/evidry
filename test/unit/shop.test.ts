@@ -13,7 +13,7 @@ import { createRunner } from '../../src/runner/index.js';
 import { parseSettings } from '../../src/settings.js';
 import { loadAllState } from '../../src/state/index.js';
 import { proposeTests } from '../../src/unit/index.js';
-import { BREAK_SYSTEM, MATCH_SYSTEM, TESTS_SYSTEM } from '../../src/unit/prompts.js';
+import { BREAK_SYSTEM, FAILURE_SYSTEM, MATCH_SYSTEM, TESTS_SYSTEM } from '../../src/unit/prompts.js';
 import { folder } from '../runner/helpers.js';
 
 const sample = join(fileURLToPath(new URL('../../samples/', import.meta.url)), 'repo', 'shop-ts');
@@ -55,6 +55,7 @@ const tests: Record<string, { header: string; tests: { name: string; rules: stri
     tests: [
       { name: 'adds up the lines', rules: ['CHK-1'], code: "it('adds up the lines', () => {\n  expect(subtotal([{ price: 250, quantity: 2 }, { price: 100, quantity: 3 }])).toBe(800);\n});" },
       { name: 'rejects a quantity that is not whole or is below one', rules: ['CHK-2'], code: "it('rejects a quantity that is not whole or is below one', () => {\n  for (const quantity of [0, -1, 1.5]) expect(() => subtotal([{ price: 100, quantity }])).toThrow();\n});" },
+      { name: 'adds up the lines to one more than they come to', rules: ['CHK-1'], code: "it('adds up the lines to one more than they come to', () => {\n  expect(subtotal([{ price: 250, quantity: 2 }, { price: 100, quantity: 3 }])).toBe(801);\n});" },
     ],
   },
   'src/checkout.ts::shipping': {
@@ -94,6 +95,11 @@ function model(): Transport {
       if (request.system === TESTS_SYSTEM) {
         return reply(tests[/Function (\S+):/.exec(request.prompt)![1]!] ?? { header: '', tests: [] });
       }
+      if (request.system === FAILURE_SYSTEM) {
+        // A test that expects what the rule says is right; one that expects 801 is not.
+        const agrees = !request.prompt.includes('801');
+        return reply({ agrees, reason: agrees ? 'The test expects what the rule says.' : 'The rule says 800, not 801.' });
+      }
       if (request.system === BREAK_SYSTEM) {
         const [file, find, replace] = BREAKS[/Rule (CHK-\d+):/.exec(request.prompt)![1]!]!;
         return reply({ possible: true, reason: '', file, find, replace, description: 'Changed the code the rule is about.' });
@@ -127,8 +133,18 @@ describe.runIf(process.env.EVIDRY_SAMPLE_TESTS)('unit on the TypeScript sample',
     expect(outcome.kept.map((t) => t.rules[0]).sort()).toEqual(['CHK-1', 'CHK-2', 'CHK-5']);
     expect(outcome.confirmed.map((c) => c.rule).sort()).toEqual(['CHK-1', 'CHK-2', 'CHK-5']);
     expect(outcome.unconfirmed).toEqual([]);
-    // The two rules the code breaks have tests that fail on what they expect: never confirmed.
-    expect(outcome.failing.map((f) => f.rules[0]).sort()).toEqual(['CHK-3', 'CHK-4']);
+    // The two rules the code breaks are reported as suspected bugs and held, never called confirmed. A
+    // wrong test of a rule the code obeys is held as unexplained: obeyed rules are never accused.
+    const byRule = Object.fromEntries(outcome.held.map((h) => [h.rules[0], h.kind]));
+    expect(byRule).toEqual({ 'CHK-3': 'suspected bug', 'CHK-4': 'suspected bug', 'CHK-1': 'unexplained failure' });
+    expect(outcome.held.find((h) => h.rules[0] === 'CHK-1')!.reason).toContain('The rule says 800, not 801.');
+    const held = outcome.held.find((h) => h.rules[0] === 'CHK-4')!;
+    const text = readFileSync(join(repository, held.file), 'utf8');
+    expect(text.split('\n')[0]).toBe('// Held by Evidry: suspected bug.');
+    expect(text).toContain("it('charges shipping when the discounted amount is under 5000'");
+    expect(held.file).toMatch(/^evidry[\\/]held[\\/]HELD-\d+[\\/]checkout\.evidry\.test\.ts\.held$/);
+    expect(Object.keys(loadAllState(repository).byFeature.checkout!.held)).toHaveLength(3);
+    expect(outcome.confirmed.map((c) => c.rule)).not.toContain('CHK-3');
 
     const state = loadAllState(repository).byFeature.checkout!;
     expect(Object.keys(state.rules).sort()).toEqual(['CHK-1', 'CHK-2', 'CHK-5']);

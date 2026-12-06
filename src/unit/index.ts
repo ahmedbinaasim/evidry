@@ -2,8 +2,8 @@
 // repairing what stops one running, repeating, and judging by planted bugs. The model writes; the
 // core decides what is kept, and says why for each test it drops. Only new files are written.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { loadAll, readMarkers } from '../files/index.js';
+import { basename, dirname, join } from 'node:path';
+import { loadAll, nextIds, readMarkers } from '../files/index.js';
 import type { Rule } from '../files/rules.js';
 import { type ModelService, selectFiles, SpendLimitError } from '../model/index.js';
 import { pluginsFor, type ProjectPlugins } from '../plugins/registry.js';
@@ -12,14 +12,15 @@ import type { Project, SourceFunction, TestRunReport } from '../plugins/types.js
 import { type Runner } from '../runner/index.js';
 import { excluder } from '../runner/exclude.js';
 import type { Settings } from '../settings.js';
-import { loadAllState, recordConfirmation, recordTest, UNLINKED, updateState } from '../state/index.js';
+import { holdTest, loadAllState, recordConfirmation, recordIds, recordTest, UNLINKED, updateState } from '../state/index.js';
 import { understood } from '../qa/rules.js';
 import { assemble, type Candidate, mergeHeaders, sameAssertions, verdictOf } from './assemble.js';
 import {
-  BREAK_SYSTEM, breakPrompt, type CaseBrief, type FunctionBrief, MATCH_SYSTEM, matchPrompt, REPAIR_SYSTEM, repairPrompt, type RuleBrief,
+  BREAK_SYSTEM, breakPrompt, type CaseBrief, FAILURE_SYSTEM, failurePrompt, type FunctionBrief, MATCH_SYSTEM, matchPrompt, REPAIR_SYSTEM, repairPrompt, type RuleBrief,
   TESTS_SYSTEM, testsPrompt,
 } from './prompts.js';
-import { breakReply, matchReply, repairReply, testsReply } from './schema.js';
+import { breakReply, failureReply, matchReply, repairReply, testsReply } from './schema.js';
+import { type FailureKind, heldFolder, heldText, scenarioKey, scenarioText } from './failures.js';
 import { sourceFiles } from './sources.js';
 
 export interface UnitOptions {
@@ -63,7 +64,12 @@ export interface ProjectOutcome {
   kept: KeptTest[];
   dropped: Dropped[];
   /** Tests that ran and failed on an expectation. Later steps decide what they mean. */
-  failing: { name: string; rules: string[]; file: string; message: string }[];
+  /** Tests that ran and failed on what they expect, written to evidry/held/ and never called confirmed. */
+  held: { id: string; kind: FailureKind; name: string; rules: string[]; reason: string; file: string }[];
+  /** Failing tests whose scenario was already held, or rejected by deleting its file. */
+  heldBefore: string[];
+  /** Tests Evidry kept earlier that fail now, judged by the same conditions and left where they are. */
+  later: { id: string; name: string; rules: string[]; kind: FailureKind; reason: string }[];
   /** Approved rules a kept test was shown to prove, with the change that made it fail. */
   confirmed: { rule: string; test: string; change: string }[];
   /** Approved rules with a linked test that could not be confirmed, and why. */
@@ -119,6 +125,7 @@ class ProjectRun {
   private readonly outcome: ProjectOutcome;
   private baselineFiles: string[] = [];
   private baselineIds = new Set<string>();
+  private baselineFailures = new Map<string, { file: string; name: string; messages: string[]; assertion: boolean; runs: number }>();
   private baselineCoverage: NonNullable<TestRunReport['coverage']> = {};
   private baselineTexts: string[] = [];
   private keptIds = new Set<string>();
@@ -138,7 +145,7 @@ class ProjectRun {
     this.outcome = {
       project: project.path,
       baseline: { passing: 0, failing: [], flaky: [] },
-      kept: [], dropped: [], failing: [], confirmed: [], unconfirmed: [], coverage: [], files: [], notes: [],
+      kept: [], dropped: [], held: [], heldBefore: [], later: [], confirmed: [], unconfirmed: [], coverage: [], files: [], notes: [],
     };
   }
 
@@ -151,11 +158,12 @@ class ProjectRun {
   }
 
   private async call<T>(
-    purpose: 'rule-matching' | 'test-generation' | 'test-repair' | 'rule-break',
+    purpose: 'rule-matching' | 'test-generation' | 'test-repair' | 'rule-break' | 'failure-check',
     system: string, prompt: string, schema: Parameters<ModelService['call']>[0]['schema'], max: number,
+    model?: 'main' | 'check',
   ): Promise<unknown> {
     try {
-      const reply = await this.options.service.call({ purpose, system, prompt, schema, maxOutputTokens: max });
+      const reply = await this.options.service.call({ purpose, system, prompt, schema, maxOutputTokens: max, model });
       this.result.calls++;
       this.result.costUsd += reply.costUsd;
       return reply.object as T;
@@ -177,6 +185,7 @@ class ProjectRun {
     for (const state of Object.values(loadAllState(repository).byFeature)) {
       for (const [id, memory] of Object.entries(state.rules)) if (memory.confirmations.length > 0) this.confirmed.add(id);
     }
+    await this.judgeLater();
     const cases: CaseBrief[] = Object.values(repo.cases).flatMap((file) =>
       file.cases.filter((c) => c.status === 'approved').map((c) => ({ id: c.id, rules: c.rules, title: c.title, steps: c.steps, expected: c.expected })),
     );
@@ -243,6 +252,69 @@ class ProjectRun {
       return { outcome: this.outcome, stopped: true };
     }
     return { outcome: this.outcome, stopped: false };
+  }
+
+  /** What a failure that comes back the same way is: a suspected bug, or one that is not explained. */
+  private async classify(rules: string[], code: string, messages: string[]): Promise<{ kind: FailureKind; reason: string }> {
+    const unexplained = (reason: string) => ({ kind: 'unexplained failure' as const, reason });
+    if (!messages.every((m) => m === messages[0])) return unexplained('it failed in a different way on different runs');
+    const approved = rules.filter((id) => this.rules.get(id)?.rule.status === 'approved');
+    if (approved.length === 0) {
+      return unexplained(rules.length > 0 ? 'it is not linked to an approved rule, so it cannot show a rule broken' : 'it records current behaviour and is linked to no rule');
+    }
+    const object = await this.call('failure-check', FAILURE_SYSTEM, failurePrompt({
+      rules: approved.map((id) => this.briefOf(id)), code, reported: messages[0]!.slice(0, 1500),
+    }), failureReply, 800, 'check');
+    const verdict = understood(failureReply, object, 'the check of the failing test');
+    const first = messages[0]!.split('\n').find((line) => line.trim())?.trim().slice(0, 200) ?? '';
+    return verdict.agrees
+      ? { kind: 'suspected bug', reason: `It states ${approved.join(', ')} and fails every time on what it expects (${first}). Second check: ${verdict.reason.trim()}` }
+      : unexplained(`the second check did not agree that the test states the rule correctly: ${verdict.reason.trim()} (${first})`);
+  }
+
+  /** Failing tests are held in evidry/held/, never called confirmed; a rejected scenario is not written again. */
+  private async hold(rel: string, header: string, wrong: Map<Candidate, string[]>): Promise<void> {
+    const { repository } = this.options;
+    const prefix = this.plugins.language.commentPrefix;
+    for (const [c, messages] of wrong) {
+      const everything = loadAllState(repository);
+      const known = new Set(Object.values(everything.byFeature).flatMap((state) => Object.values(state.held).map((h) => h.fingerprint)));
+      if (known.has(scenarioKey(c))) {
+        this.outcome.heldBefore.push(c.name);
+        continue;
+      }
+      const { kind, reason } = await this.classify(c.rules, c.code, messages);
+      const used = Object.values(everything.byFeature).flatMap((state) => Object.keys(state.held));
+      const [id] = nextIds('HELD', 1, used, everything.highest.HELD ?? 0);
+      const path = join(repository, heldFolder(id!), `${basename(rel)}.held`);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, heldText(prefix, kind, reason, header, c));
+      const feature = (c.rules[0] && this.rules.get(c.rules[0])?.feature) || UNLINKED;
+      updateState(repository, feature, (state) =>
+        recordIds(holdTest(state, id!, scenarioText(c), `${kind}: ${reason}`, this.today()), [id!]),
+      );
+      this.outcome.held.push({ id: id!, kind, name: c.name, rules: c.rules, reason, file: slashes(join(heldFolder(id!), `${basename(rel)}.held`)) });
+    }
+  }
+
+  private today = () => (this.options.now?.() ?? new Date()).toISOString().slice(0, 10);
+
+  /** Tests Evidry kept before that fail now: the same conditions apply, and they are left where they are. */
+  private async judgeLater(): Promise<void> {
+    const remembered = new Map<string, string[]>();
+    for (const state of Object.values(loadAllState(this.options.repository).byFeature)) {
+      for (const [id, test] of Object.entries(state.tests)) remembered.set(id, test.rules);
+    }
+    for (const [id, failure] of this.baselineFailures) {
+      const rules = remembered.get(id);
+      if (!rules || !this.outcome.baseline.failing.some((name) => name === `${failure.file}: ${failure.name}`)) continue;
+      const text = readFileSync(join(this.session.dir, failure.file), 'utf8').slice(0, 8000);
+      const sameWay = failure.assertion && failure.messages.length === failure.runs;
+      const { kind, reason } = sameWay
+        ? await this.classify(rules, text, failure.messages)
+        : { kind: 'unexplained failure' as const, reason: 'it does not fail on what it expects, the same way every time' };
+      this.outcome.later.push({ id, name: failure.name, rules, kind, reason });
+    }
   }
 
   /** 7. Breaks one rule in the session's copy and sees whether a linked test fails on what it expects. */
@@ -342,6 +414,11 @@ class ProjectRun {
       for (const test of report.tests) {
         outcomes.set(test.id, [...(outcomes.get(test.id) ?? []), test.outcome]);
         names.set(test.id, `${test.file}: ${test.name}`);
+        const seen = this.baselineFailures.get(test.id) ?? { file: test.file, name: test.name, messages: [], assertion: true, runs: 0 };
+        seen.runs++;
+        if (test.outcome === 'failed' && test.failure?.assertion) seen.messages.push(test.failure.message);
+        else if (test.outcome !== 'passed') seen.assertion = false;
+        this.baselineFailures.set(test.id, seen);
       }
       for (const error of report.loadErrors) {
         outcomes.set(`${error.file}`, [...(outcomes.get(error.file) ?? []), 'load']);
@@ -481,16 +558,16 @@ class ProjectRun {
 
     const passing: Candidate[] = [];
     const ids = new Map<Candidate, string>();
+    const wrong = new Map<Candidate, string[]>();
     for (const c of candidates) {
       const verdict = verdictOf(report, rel, c.name);
       const seen = history.get(c) ?? [];
       if (verdict.kind === 'wrong' && seen.includes(true)) drop(c.name, 'it did not pass every time, so it is flaky or depends on other tests');
       else if (verdict.kind === 'passed') { passing.push(c); ids.set(c, verdict.id); }
-      else if (verdict.kind === 'wrong') {
-        this.outcome.failing.push({ name: c.name, rules: c.rules, file: rel, message: verdict.message });
-      } else drop(c.name, verdict.kind === 'broken' ? `it could not run, even after repair: ${verdict.message.slice(0, 200)}` : `it did not pass: ${verdict.message.slice(0, 200)}`);
+      else if (verdict.kind === 'wrong') wrong.set(c, [verdict.message]);
+      else drop(c.name, verdict.kind === 'broken' ? `it could not run, even after repair: ${verdict.message.slice(0, 200)}` : `it did not pass: ${verdict.message.slice(0, 200)}`);
     }
-    if (passing.length === 0) { clean(); return; }
+    if (passing.length === 0 && wrong.size === 0) { clean(); return; }
 
     // 5. Repeat: alone, and with the existing tests. Mixed results mean flaky.
     let stable = [...passing];
@@ -503,8 +580,18 @@ class ProjectRun {
           drop(c.name, 'it did not pass every time, so it is flaky or depends on other tests');
         } else ids.set(c, (verdictOf(rep, rel, c.name) as { id: string }).id);
       }
+      // A failure counts only if it comes again, the same way, every time.
+      for (const [c, messages] of [...wrong]) {
+        const verdict = verdictOf(rep, rel, c.name);
+        if (verdict.kind === 'wrong') messages.push(verdict.message);
+        else {
+          wrong.delete(c);
+          drop(c.name, 'it did not fail every time, so it is flaky or depends on other tests');
+        }
+      }
     };
-    for (let n = 1; n < this.runs && stable.length > 0; n++) settle(await plugins.runner.run(session, { files: [rel] }));
+    for (let n = 1; n < this.runs && (stable.length > 0 || wrong.size > 0); n++) settle(await plugins.runner.run(session, { files: [rel] }));
+    await this.hold(rel, header, wrong);
     for (let n = 0; n < this.runs && stable.length > 0; n++) settle(await plugins.runner.run(session, { files: together }));
     if (stable.length === 0) { clean(); return; }
 

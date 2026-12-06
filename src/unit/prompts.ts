@@ -96,3 +96,11 @@ export function breakPrompt(rule: RuleBrief, targets: { file: string; label: str
   const code = targets.map((t) => `Function ${t.label} in file ${t.file}:\n<code>\n${t.code}\n</code>`).join('\n\n');
   return `Rule ${rule.id}: ${oneLine(rule.wording)}\n\n${code}`;
 }
+
+export const FAILURE_SYSTEM = `You judge a test that fails, using only the rule's own wording. You are given one or more approved rules, the test, and what the test runner reported.
+
+Decide whether the test states the rule correctly: its inputs are valid for the rule, and the value it expects is what the rule says, not what the code happens to do. Work the expected value out from the rule yourself, step by step, before you answer. If the test expects something the rule does not say, uses inputs the rule does not cover, or tests only part of what the rule needs, it does not state the rule correctly. Do not judge the code: it may be right or wrong. Answer only in the shape you were asked for.`;
+
+export function failurePrompt(input: { rules: RuleBrief[]; code: string; reported: string }): string {
+  return `Rules:\n${rulesList(input.rules)}\n\nTest:\n<code>\n${input.code}\n</code>\n\nThe runner reported:\n<output>\n${input.reported}\n</output>`;
+}

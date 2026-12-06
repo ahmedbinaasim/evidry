@@ -1,4 +1,4 @@
-// `evidry unit <path>...` (spec sections 3 and 7), steps 1 to 7: tests are written, repaired,
+// `evidry unit <path>...` (spec sections 3 and 7), steps 1 to 8: tests are written, repaired,
 // repeated, judged, and the rules they prove confirmed. What fails on an expectation is listed; it is not yet set aside.
 import { join } from 'node:path';
 import { dryRun, estimateTokens, formatDryRun, ModelService, money } from '../model/index.js';
@@ -50,7 +50,8 @@ export async function unit(options: UnitOptions, output: Output, context: Contex
     announce: (text) => output.out(text),
   });
   output.out(summary(result));
-  return 0;
+  // Findings that need a person: a suspected bug, a failure nobody can explain, a kept test that now fails.
+  return result.projects.some((p) => p.held.length > 0 || p.later.length > 0) ? 1 : 0;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -73,9 +74,13 @@ export function summary(result: UnitResult): string {
       lines.push(`  ${plural(p.dropped.length, 'test')} left out:`);
       for (const d of p.dropped) lines.push(`    ${d.name}: ${d.reason}`);
     }
-    if (p.failing.length > 0) {
-      lines.push(`  ${plural(p.failing.length, 'test')} failed on what they expect, and were not kept:`);
-      for (const f of p.failing) lines.push(`    ${f.name}${f.rules.length ? ` (${f.rules.join(', ')})` : ''}`);
+    for (const h of p.held) {
+      lines.push(`  ${h.kind === 'suspected bug' ? 'Suspected bug' : 'Unexplained failure'} (${h.rules.join(', ') || 'no rule'}): "${h.name}", held in ${h.file}`);
+      lines.push(`    ${h.reason}`);
+    }
+    if (p.heldBefore.length > 0) lines.push(`  ${plural(p.heldBefore.length, 'failing test')} not written again, as the same scenario is held or was rejected: ${p.heldBefore.join('; ')}`);
+    for (const l of p.later) {
+      lines.push(`  Kept test "${l.name}" fails now: ${l.kind} (${l.rules.join(', ') || 'no rule'}). ${l.reason} It is left where it is.`);
     }
     for (const c of p.coverage) {
       if (c.before !== undefined || c.after !== undefined) {
