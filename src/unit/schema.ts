@@ -35,3 +35,8 @@ export const breakReply = z.object({
   replace: z.string().describe('What it is replaced with. The code must still be valid.'),
   description: z.string().describe('One sentence saying what was changed and how that breaks the rule.'),
 });
+
+export const failureReply = z.object({
+  agrees: z.boolean().describe('True only when the test, as written, states the rule correctly: its inputs and expected value are what the rule says.'),
+  reason: z.string().describe('One sentence saying why, naming what in the test is right or wrong.'),
+});

@@ -1,6 +1,6 @@
 // `unit`, steps 1 to 6, on a copy of the booking sample with the stub plugins and a model that
 // answers from a script: what is kept, what is dropped and why, and what is written.
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import { createRunner } from '../../src/runner/index.js';
 import { parseSettings } from '../../src/settings.js';
 import { loadAllState } from '../../src/state/index.js';
 import { proposeTests } from '../../src/unit/index.js';
-import { BREAK_SYSTEM, MATCH_SYSTEM, REPAIR_SYSTEM, TESTS_SYSTEM } from '../../src/unit/prompts.js';
+import { BREAK_SYSTEM, FAILURE_SYSTEM, MATCH_SYSTEM, REPAIR_SYSTEM, TESTS_SYSTEM } from '../../src/unit/prompts.js';
 import { folder } from '../runner/helpers.js';
 import { stubLanguage, stubRunner } from '../plugins/stub/plugins.js';
 
@@ -70,6 +70,11 @@ function model(): { transport: Transport; asked: string[] } {
           const label = /Function (\S+):/.exec(request.prompt)![1]!;
           asked.push(`tests ${label}`);
           return reply(label === 'src/booking.js::price' ? { header: HEADER, tests: PRICE_TESTS } : { header: '', tests: [] });
+        }
+        if (request.system === FAILURE_SYSTEM) {
+          asked.push('failure');
+          const agrees = request.prompt.includes('72001');
+          return reply({ agrees, reason: agrees ? 'It expects what the rule says.' : 'The rule says three nights cost 30000.' });
         }
         if (request.system === BREAK_SYSTEM) {
           const rule = /Rule (BKG-\d+):/.exec(request.prompt)![1]!;
@@ -149,7 +154,15 @@ describe('unit on the booking sample', () => {
     expect(outcome.confirmed[0]!.change).toContain('"Math.round(full * 0.9)" became "full"');
     expect(outcome.unconfirmed).toEqual([{ rule: 'BKG-4', reason: 'No small change breaks only this rule.' }]);
     expect(asked.filter((a) => a.startsWith('break '))).toEqual(['break BKG-1', 'break BKG-4', 'break BKG-3']);
-    expect(outcome.failing.map((f) => [f.name, f.rules])).toEqual([['price is wrong', ['BKG-1']]]);
+    // A failing test is held, with the reason, and not called a bug when the second check disagrees.
+    expect(outcome.held).toHaveLength(1);
+    expect(outcome.held[0]).toMatchObject({ id: 'HELD-1', kind: 'unexplained failure', name: 'price is wrong', rules: ['BKG-1'] });
+    expect(outcome.held[0]!.reason).toContain('the second check did not agree');
+    expect(asked.filter((a) => a === 'failure')).toHaveLength(1);
+    const held = readFileSync(join(repository, 'evidry', 'held', 'HELD-1', 'booking.evidry.test.js.held'), 'utf8');
+    expect(held).toMatch(/^\/\/ Held by Evidry: unexplained failure\./);
+    expect(held).toContain("it('price is wrong'");
+    expect(loadAllState(repository).byFeature.booking!.held['HELD-1']).toMatchObject({ date: '2026-12-06' });
     expect(outcome.coverage[0]).toMatchObject({ file: 'src/booking.js' });
     expect(outcome.coverage[0]!.after!).toBeGreaterThanOrEqual(outcome.coverage[0]!.before!);
     expect(announced).toEqual([]);
@@ -177,8 +190,29 @@ describe('unit on the booking sample', () => {
     expect(Object.keys(confirmations['BKG-1']!.confirmations[0]!.code)).toEqual(['src/booking.js::price']);
     // The break was made in the copy only.
     expect(readFileSync(join(repository, 'src', 'booking.js'), 'utf8')).toBe(readFileSync(join(sample, 'src', 'booking.js'), 'utf8'));
-    expect(result.calls).toBe(1 + 9 + 2 + 3);
+    expect(result.calls).toBe(1 + 9 + 2 + 3 + 1);
   }, 240_000);
+
+  it('does not write a held scenario again, and judges a kept test that fails later by the same conditions', async () => {
+    const { repository, run } = await setUp();
+    await run();
+    // The person rejects the held test by deleting it, and a kept test starts to fail.
+    rmSync(join(repository, 'evidry', 'held'), { recursive: true });
+    const kept = join(repository, 'test', 'booking.evidry.test.js');
+    writeFileSync(kept, readFileSync(kept, 'utf8').replace('toBe(72000)', 'toBe(72001)'));
+
+    const again = (await run()).projects[0]!;
+    expect(again.heldBefore).toEqual(['price is wrong']);
+    expect(again.held).toEqual([]);
+    expect(existsSync(join(repository, 'evidry', 'held'))).toBe(false);
+    // The kept test is left where it is, and says what it is by the conditions: the rule is approved,
+    // it fails the same way each time on what it expects, and the second check agrees.
+    expect(again.later).toEqual([
+      expect.objectContaining({ name: 'eight nights get ten percent off', rules: ['BKG-1'], kind: 'suspected bug' }),
+    ]);
+    expect(readFileSync(kept, 'utf8')).toContain('toBe(72001)');
+    expect(again.baseline.failing.join()).toContain('eight nights get ten percent off');
+  }, 300_000);
 
   it('stops at the spending limit and says what it did not reach', async () => {
     const { run, repository } = await setUp('spend_limit_usd: 0.0001\n');
