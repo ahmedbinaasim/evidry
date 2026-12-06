@@ -1,0 +1,546 @@
+// `unit`, steps 1 to 6 of spec section 7: baseline, choosing rules for functions, writing tests,
+// repairing what stops one running, repeating, and judging by planted bugs. The model writes; the
+// core decides what is kept, and says why for each test it drops. Only new files are written.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { loadAll, readMarkers } from '../files/index.js';
+import type { Rule } from '../files/rules.js';
+import { type ModelService, selectFiles, SpendLimitError } from '../model/index.js';
+import { pluginsFor, type ProjectPlugins } from '../plugins/registry.js';
+import { createSession, type Session } from '../plugins/session.js';
+import type { Project, SourceFunction, TestRunReport } from '../plugins/types.js';
+import { type Runner } from '../runner/index.js';
+import { excluder } from '../runner/exclude.js';
+import type { Settings } from '../settings.js';
+import { loadAllState, recordTest, UNLINKED, updateState } from '../state/index.js';
+import { understood } from '../qa/rules.js';
+import { assemble, type Candidate, mergeHeaders, sameAssertions, verdictOf } from './assemble.js';
+import {
+  type CaseBrief, type FunctionBrief, MATCH_SYSTEM, matchPrompt, REPAIR_SYSTEM, repairPrompt, type RuleBrief,
+  TESTS_SYSTEM, testsPrompt,
+} from './prompts.js';
+import { matchReply, repairReply, testsReply } from './schema.js';
+import { sourceFiles } from './sources.js';
+
+export interface UnitOptions {
+  repository: string;
+  settings: Settings;
+  service: ModelService;
+  runner: Runner;
+  /** Files and folders, relative to the repository. */
+  paths: string[];
+  /** Limits the rules used to those of one feature. */
+  feature?: string;
+  /** For tests: other plugins. */
+  plugins?: (project: Project) => ProjectPlugins;
+  env?: Record<string, string | undefined>;
+  /** Told what is about to happen, such as the estimated cost, before a model is called. */
+  announce?: (text: string) => void;
+}
+
+export interface KeptTest {
+  id: string;
+  name: string;
+  file: string;
+  rules: string[];
+  /** Why it was kept. */
+  reason: string;
+  /** Unapproved rules it was written against. */
+  unapproved: string[];
+}
+
+export interface Dropped {
+  name: string;
+  reason: string;
+}
+
+export interface ProjectOutcome {
+  project: string;
+  /** Baseline tests that pass every time, and those left out of every comparison. */
+  baseline: { passing: number; failing: string[]; flaky: string[] };
+  kept: KeptTest[];
+  dropped: Dropped[];
+  /** Tests that ran and failed on an expectation. Later steps decide what they mean. */
+  failing: { name: string; rules: string[]; file: string; message: string }[];
+  coverage: { file: string; before?: number; after?: number }[];
+  files: string[];
+  notes: string[];
+}
+
+export interface UnitResult {
+  projects: ProjectOutcome[];
+  /** Functions that were not reached because the spending limit was. */
+  notReached: string[];
+  estimateUsd?: number;
+  costUsd: number;
+  calls: number;
+}
+
+const MATCH_BATCH = 15;
+const MAX_TESTS = 8;
+const REPAIR_ROUNDS = 2;
+const RELATED_FILES = 3;
+const RELATED_BYTES = 8000;
+const slashes = (path: string) => path.replaceAll('\\', '/');
+const percent = (covered: number, missed: number) => (covered + missed === 0 ? undefined : Math.round((100 * covered) / (covered + missed)));
+
+class Stop extends Error {}
+
+export async function proposeTests(options: UnitOptions): Promise<UnitResult> {
+  const { repository, settings } = options;
+  const result: UnitResult = { projects: [], notReached: [], costUsd: 0, calls: 0 };
+  const excluded = excluder(settings.exclude);
+  let stopped = false;
+  for (const project of settings.projects) {
+    if (stopped) break;
+    const files = sourceFiles(repository, project, options.paths, (path) => excluded(slashes(join(project.path, path))));
+    if (files.length === 0) continue;
+    const copy = options.runner.copy();
+    try {
+      const plugins = (options.plugins ?? pluginsFor)(project);
+      const session = createSession(repository, options.runner, copy, project);
+      const outcome = await new ProjectRun(options, result, project, plugins, session, files).run();
+      result.projects.push(outcome.outcome);
+      stopped = outcome.stopped;
+    } finally {
+      copy.dispose();
+    }
+  }
+  return result;
+}
+
+class ProjectRun {
+  private readonly outcome: ProjectOutcome;
+  private baselineFiles: string[] = [];
+  private baselineIds = new Set<string>();
+  private baselineCoverage: NonNullable<TestRunReport['coverage']> = {};
+  private baselineTexts: string[] = [];
+  private keptIds = new Set<string>();
+  private keptFiles: string[] = [];
+  private keptRules = new Set<string>();
+  private rules = new Map<string, { rule: Rule; feature: string }>();
+  private confirmed = new Set<string>();
+
+  constructor(
+    private readonly options: UnitOptions,
+    private readonly result: UnitResult,
+    private readonly project: Project,
+    private readonly plugins: ProjectPlugins,
+    private readonly session: Session,
+    private readonly files: string[],
+  ) {
+    this.outcome = {
+      project: project.path,
+      baseline: { passing: 0, failing: [], flaky: [] },
+      kept: [], dropped: [], failing: [], coverage: [], files: [], notes: [],
+    };
+  }
+
+  private get runs() {
+    return this.options.settings.repeat_runs;
+  }
+
+  private repoPath(path: string) {
+    return slashes(join(this.project.path, path)).replace(/^\.\//, '');
+  }
+
+  private async call<T>(
+    purpose: 'rule-matching' | 'test-generation' | 'test-repair',
+    system: string, prompt: string, schema: Parameters<ModelService['call']>[0]['schema'], max: number,
+  ): Promise<unknown> {
+    try {
+      const reply = await this.options.service.call({ purpose, system, prompt, schema, maxOutputTokens: max });
+      this.result.calls++;
+      this.result.costUsd += reply.costUsd;
+      return reply.object as T;
+    } catch (error) {
+      if (error instanceof SpendLimitError) throw new Stop(error.message);
+      throw error;
+    }
+  }
+
+  async run(): Promise<{ outcome: ProjectOutcome; stopped: boolean }> {
+    const { repository, settings } = this.options;
+    if (!(await this.baseline())) return { outcome: this.outcome, stopped: false };
+
+    const repo = loadAll(repository);
+    for (const [feature, file] of Object.entries(repo.rules)) {
+      if (this.options.feature && feature !== this.options.feature) continue;
+      for (const rule of file.rules) if (rule.status !== 'retired' && rule.conflicts.length === 0) this.rules.set(rule.id, { rule, feature });
+    }
+    for (const state of Object.values(loadAllState(repository).byFeature)) {
+      for (const [id, memory] of Object.entries(state.rules)) if (memory.confirmations.length > 0) this.confirmed.add(id);
+    }
+    const cases: CaseBrief[] = Object.values(repo.cases).flatMap((file) =>
+      file.cases.filter((c) => c.status === 'approved').map((c) => ({ id: c.id, rules: c.rules, title: c.title, steps: c.steps, expected: c.expected })),
+    );
+
+    // Functions, with what they may send.
+    const found: { fn: SourceFunction; code: string; related: { path: string; text: string }[] }[] = [];
+    for (const file of this.files) {
+      const sent = selectFiles(repository, [this.repoPath(file)], settings, this.options.env);
+      if (sent.send.length === 0) {
+        this.outcome.notes.push(`${file} was not read for the model: ${sent.leftOut[0]?.reason ?? 'it cannot be sent'}.`);
+        continue;
+      }
+      const lines = sent.send[0]!.text.split('\n');
+      for (const fn of await this.plugins.language.functions(this.session.dir, [file])) {
+        const related = await this.relatedOf(fn);
+        found.push({ fn, code: lines.slice(fn.startLine - 1, fn.endLine).join('\n'), related });
+      }
+    }
+    if (found.length === 0) return { outcome: this.outcome, stopped: false };
+
+    try {
+      // 2. Choose: rules named by tests that exist, then the model's matches.
+      const matched = await this.match(found.map((f) => ({ fn: f.fn, code: f.code })));
+      const label = (fn: SourceFunction) => `${fn.file}::${fn.name}`;
+      const ordered = [...found].sort((a, b) => this.priority(a.fn, matched.get(label(a.fn)) ?? []) - this.priority(b.fn, matched.get(label(b.fn)) ?? []) || a.fn.file.localeCompare(b.fn.file) || a.fn.startLine - b.fn.startLine);
+
+      const model = settings.model;
+      const inputs = ordered.map((f) => {
+        const ids = matched.get(label(f.fn)) ?? [];
+        const rules = ids.map((id) => this.briefOf(id));
+        return {
+          ...f, rules, label: label(f.fn),
+          cases: cases.filter((c) => c.rules.some((r) => ids.includes(r))),
+        };
+      });
+      const prompts = inputs.map((i) => this.generationPrompt(i));
+      if (model) {
+        let total = 0;
+        for (const prompt of prompts) {
+          total += options_estimate(this.options.service, model.name, TESTS_SYSTEM, prompt) ?? 0;
+        }
+        this.result.estimateUsd = (this.result.estimateUsd ?? 0) + total;
+        this.options.announce?.(`${this.project.path}: ${inputs.length} functions to test, at most about $${total.toFixed(2)} for writing tests (more if repairs are needed).`);
+      }
+
+      // 3 to 6, one source file at a time.
+      const byFile = new Map<string, number[]>();
+      inputs.forEach((i, at) => byFile.set(i.fn.file, [...(byFile.get(i.fn.file) ?? []), at]));
+      for (const [file, indexes] of byFile) {
+        try {
+          await this.testFile(file, indexes.map((at) => ({ ...inputs[at]!, prompt: prompts[at]! })));
+        } catch (error) {
+          if (!(error instanceof Stop)) throw error;
+          const left = [...byFile].slice([...byFile.keys()].indexOf(file)).flatMap(([, list]) => list.map((at) => inputs[at]!.label));
+          this.result.notReached.push(...left);
+          this.outcome.notes.push(`Stopped at the spending limit.`);
+          return { outcome: this.outcome, stopped: true };
+        }
+      }
+    } catch (error) {
+      if (!(error instanceof Stop)) throw error;
+      this.result.notReached.push(...found.map((f) => `${f.fn.file}::${f.fn.name}`));
+      this.outcome.notes.push('Stopped at the spending limit.');
+      return { outcome: this.outcome, stopped: true };
+    }
+    return { outcome: this.outcome, stopped: false };
+  }
+
+  private briefOf(id: string): RuleBrief {
+    const { rule } = this.rules.get(id)!;
+    return { id, status: rule.status, wording: rule.wording };
+  }
+
+  /** Approved rules first, then the least covered code. */
+  private priority(fn: SourceFunction, rules: string[]): number {
+    const approved = rules.some((id) => this.rules.get(id)?.rule.status === 'approved') ? 0 : 1;
+    const cov = coverageIn(this.baselineCoverage, fn);
+    return approved * 1000 + (cov === undefined ? 0 : cov);
+  }
+
+  private generationPrompt(i: { label: string; code: string; related: { path: string; text: string }[]; rules: RuleBrief[]; cases: CaseBrief[]; fn: SourceFunction }) {
+    return testsPrompt({
+      label: i.label, code: i.code, related: i.related, rules: i.rules, cases: i.cases,
+      framework: `${this.project.test_runner} (${this.project.language})`,
+      testFile: 'a new file beside the existing tests',
+      existing: [],
+    });
+  }
+
+  private async relatedOf(fn: SourceFunction) {
+    const paths = (await this.plugins.language.context(this.session.dir, fn)).slice(0, RELATED_FILES);
+    const sent = selectFiles(this.options.repository, paths.map((p) => this.repoPath(p)), this.options.settings, this.options.env);
+    return sent.send.map((f) => ({ path: f.path, text: f.text.slice(0, RELATED_BYTES) }));
+  }
+
+  /** 1. Baseline. */
+  private async baseline(): Promise<boolean> {
+    const { session } = this;
+    const outcomes = new Map<string, string[]>();
+    const names = new Map<string, string>();
+    let first: TestRunReport | undefined;
+    for (let n = 0; n < this.runs; n++) {
+      const report = await this.plugins.runner.run(session, { coverage: n === 0 });
+      if (report.status !== 'completed') {
+        this.outcome.notes.push(`The existing tests did not finish (${report.status}), so nothing was written for this project.`);
+        return false;
+      }
+      first ??= report;
+      for (const test of report.tests) {
+        outcomes.set(test.id, [...(outcomes.get(test.id) ?? []), test.outcome]);
+        names.set(test.id, `${test.file}: ${test.name}`);
+      }
+      for (const error of report.loadErrors) {
+        outcomes.set(`${error.file}`, [...(outcomes.get(error.file) ?? []), 'load']);
+        names.set(error.file, `${error.file}: it does not load`);
+      }
+    }
+    this.baselineCoverage = first?.coverage ?? {};
+    const testFiles = new Set<string>();
+    for (const test of first?.tests ?? []) testFiles.add(test.file);
+    for (const error of first?.loadErrors ?? []) testFiles.add(error.file);
+    for (const [id, list] of outcomes) {
+      const passes = list.filter((o) => o === 'passed').length;
+      if (passes === list.length) {
+        this.baselineIds.add(id);
+        this.outcome.baseline.passing++;
+      } else if (passes === 0) this.outcome.baseline.failing.push(names.get(id)!);
+      else this.outcome.baseline.flaky.push(names.get(id)!);
+    }
+    this.baselineFiles = [...testFiles].sort();
+    this.baselineTexts = this.baselineFiles.map((file) => {
+      try { return readFileSync(join(session.dir, file), 'utf8'); } catch { return ''; }
+    });
+    return true;
+  }
+
+  /** 2. Rules for functions: those of tests that carry rule IDs, else the model's. */
+  private async match(functions: { fn: SourceFunction; code: string }[]): Promise<Map<string, string[]>> {
+    const known = new Map<string, string[]>();
+    const label = (fn: SourceFunction) => `${fn.file}::${fn.name}`;
+    const prefix = this.plugins.language.commentPrefix;
+    const marked: { rules: string[]; body: string }[] = [];
+    for (const text of this.baselineTexts) {
+      const { markers } = readMarkers(text, prefix);
+      const lines = text.split('\n');
+      markers.forEach((marker, at) => {
+        if (!('rules' in marker.content) || !marker.test) return;
+        const end = Math.min(...markers.slice(at + 1).map((m) => m.line).filter((l) => l > marker.test!.line), lines.length);
+        marked.push({ rules: marker.content.rules, body: lines.slice(marker.test.line, end).join('\n') });
+      });
+    }
+    for (const { fn } of functions) {
+      const own = new RegExp(`\\b${fn.name.split('.').at(-1)!.replace(/\W/g, '')}\\b`);
+      const ids = [...new Set(marked.filter((m) => own.test(m.body)).flatMap((m) => m.rules))].filter((id) => this.rules.has(id));
+      if (ids.length > 0) known.set(label(fn), ids);
+    }
+    const open = functions.filter((f) => !known.has(label(f.fn)));
+    if (open.length === 0 || this.rules.size === 0) return known;
+    const rules = [...this.rules.keys()].map((id) => this.briefOf(id));
+    for (let at = 0; at < open.length; at += MATCH_BATCH) {
+      const batch = open.slice(at, at + MATCH_BATCH);
+      const briefs: FunctionBrief[] = batch.map((f) => ({ label: label(f.fn), code: f.code }));
+      const object = await this.call('rule-matching', MATCH_SYSTEM, matchPrompt(briefs, rules), matchReply, 3000);
+      for (const item of understood(matchReply, object, 'the rules for the functions').functions) {
+        if (!briefs.some((b) => b.label === item.name)) continue;
+        const ids = [...new Set(item.rules.map((r) => r.trim()))].filter((id) => this.rules.has(id));
+        if (ids.length > 0) known.set(item.name, ids);
+      }
+    }
+    return known;
+  }
+
+  /** 3 to 6 for the functions of one source file. */
+  private async testFile(
+    source: string,
+    inputs: { fn: SourceFunction; label: string; rules: RuleBrief[]; cases: CaseBrief[]; prompt: string }[],
+  ): Promise<void> {
+    const { session, plugins } = this;
+    const prefix = plugins.language.commentPrefix;
+    const drop = (name: string, reason: string) => this.outcome.dropped.push({ name, reason });
+
+    // 3. Generate.
+    let header = '';
+    let candidates: Candidate[] = [];
+    const taken = new Set<string>();
+    for (const input of inputs) {
+      const object = await this.call('test-generation', TESTS_SYSTEM, input.prompt, testsReply, 6000);
+      const reply = understood(testsReply, object, 'the tests');
+      header = mergeHeaders(header, reply.header);
+      for (const made of reply.tests.slice(0, MAX_TESTS)) {
+        const ids = [...new Set(made.rules.map((r) => r.trim()))];
+        const allowed = input.rules.map((r) => r.id);
+        const stray = ids.find((id) => !allowed.includes(id));
+        const name = made.name.trim();
+        if (!name || !made.code.trim()) drop(name || '(no name)', 'it has no name or no code');
+        else if (!made.code.includes(name)) drop(name, 'its code does not declare a test of that name');
+        else if (stray) drop(name, `it names a rule that was not on the list: ${stray}`);
+        else if (taken.has(name)) drop(name, 'another new test has the same name');
+        else {
+          taken.add(name);
+          candidates.push({
+            name, rules: ids, code: made.code, target: input.label,
+            unapproved: ids.filter((id) => this.rules.get(id)?.rule.status === 'proposed'),
+          });
+        }
+      }
+    }
+    if (candidates.length === 0) return;
+
+    const rel = await plugins.language.testFile(session.dir, source);
+    const write = (text: string) => {
+      mkdirSync(dirname(join(session.dir, rel)), { recursive: true });
+      writeFileSync(join(session.dir, rel), text);
+    };
+    const text = () => assemble(header, candidates, prefix);
+    const clean = () => rmSync(join(session.dir, rel), { force: true });
+
+    // 4. Run, and repair only what stops a test running.
+    let report: TestRunReport;
+    // How each test came out in every run, so that a mixed result is seen as flaky wherever it shows.
+    const history = new Map<Candidate, boolean[]>();
+    const observe = (rep: TestRunReport) => {
+      for (const c of candidates) history.set(c, [...(history.get(c) ?? []), verdictOf(rep, rel, c.name).kind === 'passed']);
+    };
+    for (let round = 0; ; round++) {
+      write(text());
+      report = await plugins.runner.run(session, { files: [rel] });
+      observe(report);
+      const broken = candidates.filter((c) => verdictOf(report, rel, c.name).kind === 'broken');
+      if (broken.length === 0 || round === REPAIR_ROUNDS) break;
+      const fileWide = broken.some((c) => (verdictOf(report, rel, c.name) as { fileWide: boolean }).fileWide);
+      for (const c of fileWide ? broken.slice(0, 1) : broken) {
+        const verdict = verdictOf(report, rel, c.name) as { message: string };
+        const object = await this.call('test-repair', REPAIR_SYSTEM, repairPrompt({
+          header, code: c.code, reported: verdict.message.slice(0, 2000), framework: this.project.test_runner,
+        }), repairReply, 3000);
+        const fixed = understood(repairReply, object, 'the repaired test');
+        if (!fixed.code.includes(c.name) || !sameAssertions(c.code, fixed.code)) {
+          candidates = candidates.filter((x) => x !== c);
+          drop(c.name, 'the repair changed what the test expects, or its name');
+          continue;
+        }
+        c.code = fixed.code;
+        history.delete(c);
+        header = fileWide ? fixed.header : mergeHeaders(header, fixed.header);
+      }
+    }
+
+    const passing: Candidate[] = [];
+    const ids = new Map<Candidate, string>();
+    for (const c of candidates) {
+      const verdict = verdictOf(report, rel, c.name);
+      const seen = history.get(c) ?? [];
+      if (verdict.kind === 'wrong' && seen.includes(true)) drop(c.name, 'it did not pass every time, so it is flaky or depends on other tests');
+      else if (verdict.kind === 'passed') { passing.push(c); ids.set(c, verdict.id); }
+      else if (verdict.kind === 'wrong') {
+        this.outcome.failing.push({ name: c.name, rules: c.rules, file: rel, message: verdict.message });
+      } else drop(c.name, verdict.kind === 'broken' ? `it could not run, even after repair: ${verdict.message.slice(0, 200)}` : `it did not pass: ${verdict.message.slice(0, 200)}`);
+    }
+    if (passing.length === 0) { clean(); return; }
+
+    // 5. Repeat: alone, and with the existing tests. Mixed results mean flaky.
+    let stable = [...passing];
+    const together = [rel, ...this.baselineFiles, ...this.keptFiles];
+    const settle = (rep: TestRunReport) => {
+      observe(rep);
+      for (const c of [...stable]) {
+        if (history.get(c)!.includes(false)) {
+          stable = stable.filter((x) => x !== c);
+          drop(c.name, 'it did not pass every time, so it is flaky or depends on other tests');
+        } else ids.set(c, (verdictOf(rep, rel, c.name) as { id: string }).id);
+      }
+    };
+    for (let n = 1; n < this.runs && stable.length > 0; n++) settle(await plugins.runner.run(session, { files: [rel] }));
+    for (let n = 0; n < this.runs && stable.length > 0; n++) settle(await plugins.runner.run(session, { files: together }));
+    if (stable.length === 0) { clean(); return; }
+
+    // 6. Judge, by the planted bugs that nothing else catches.
+    const keep = new Map<Candidate, string>();
+    const targets = [...new Map(inputs.map((i) => [i.fn.name, i.fn])).values()];
+    const covered = new Set([...this.baselineIds, ...this.keptIds]);
+    try {
+      const planted = await plugins.language.plantBugs(session, plugins.runner, {
+        functions: targets,
+        testFiles: [...this.baselineFiles, ...this.keptFiles, rel],
+        limitPerFunction: this.options.settings.planted_bugs_per_function,
+        timeoutSeconds: 900,
+      });
+      const byId = new Map(stable.map((c) => [ids.get(c)!, c]));
+      for (const { mutants } of Object.values(planted.files)) {
+        for (const mutant of mutants) {
+          if (mutant.status !== 'Killed') continue;
+          // Only tests that pass on the real code can be said to catch a bug: a test that fails anyway,
+          // or on and off, fails on every mutant and shows nothing.
+          const killers = (mutant.killedBy ?? []).filter((id) => covered.has(id) || byId.has(id));
+          if (killers.some((id) => covered.has(id))) continue;
+          const mine = stable.filter((c) => killers.includes(ids.get(c)!));
+          if (mine.length === 0 || mine.some((c) => keep.has(c))) continue;
+          keep.set(mine[0]!, `catches a planted bug the other tests miss (${mutant.mutatorName} at line ${mutant.location.start.line}: ${mutant.replacement})`);
+        }
+      }
+    } catch (error) {
+      this.outcome.notes.push(`Bugs could not be planted in ${source}: ${(error as Error).message.split('\n')[0]}`);
+    }
+    for (const [c] of keep) for (const id of c.rules) this.keptRules.add(id);
+    // An approved rule that nothing has confirmed is also reason enough, until rules are confirmed.
+    for (const c of stable) {
+      if (keep.has(c)) continue;
+      const first = c.rules.find((id) => this.rules.get(id)?.rule.status === 'approved' && !this.confirmed.has(id) && !this.keptRules.has(id));
+      if (first) {
+        keep.set(c, `is the first test for approved rule ${first}`);
+        this.keptRules.add(first);
+      }
+    }
+    for (const c of stable) if (!keep.has(c)) drop(c.name, 'it catches no planted bug that the other tests miss, and confirms no rule that nothing else has; added coverage alone is not enough');
+
+    // Write only what was kept, as a new file.
+    const kept = stable.filter((c) => keep.has(c));
+    if (kept.length === 0) { clean(); return; }
+    candidates = kept;
+    const finalText = text();
+    write(finalText);
+    const real = join(this.options.repository, this.project.path, rel);
+    mkdirSync(dirname(real), { recursive: true });
+    writeFileSync(real, finalText);
+    this.outcome.files.push(this.repoPath(rel));
+    this.keptFiles.push(rel);
+
+    const withState = new Map<string, Candidate[]>();
+    for (const c of kept) {
+      this.keptIds.add(ids.get(c)!);
+      this.outcome.kept.push({ id: ids.get(c)!, name: c.name, file: rel, rules: c.rules, reason: keep.get(c)!, unapproved: c.unapproved });
+      const feature = (c.rules[0] && this.rules.get(c.rules[0])?.feature) || UNLINKED;
+      withState.set(feature, [...(withState.get(feature) ?? []), c]);
+    }
+    for (const [feature, list] of withState) {
+      updateState(this.options.repository, feature, (state) => {
+        for (const c of list) state = recordTest(state, ids.get(c)!, c.code, c.rules);
+        return state;
+      });
+    }
+
+    // Coverage is reported, though it never decides.
+    const after = await plugins.runner.run(session, { files: [...this.baselineFiles, ...this.keptFiles], coverage: true });
+    this.outcome.coverage.push({
+      file: source,
+      before: coverageOfFile(this.baselineCoverage, source),
+      after: coverageOfFile(after.coverage ?? {}, source),
+    });
+  }
+}
+
+function options_estimate(service: ModelService, model: string, system: string, prompt: string): number | undefined {
+  return service.budget.estimate(model, { system, prompt, schema: testsReply, maxOutputTokens: 6000 }).costUsd;
+}
+
+const find = (coverage: NonNullable<TestRunReport['coverage']>, file: string) =>
+  Object.entries(coverage).find(([path]) => path === file || path.endsWith(`/${file}`))?.[1];
+
+function coverageOfFile(coverage: NonNullable<TestRunReport['coverage']>, file: string): number | undefined {
+  const c = find(coverage, file);
+  return c && percent(c.covered.length, c.missed.length);
+}
+
+function coverageIn(coverage: NonNullable<TestRunReport['coverage']>, fn: SourceFunction): number | undefined {
+  const c = find(coverage, fn.file);
+  if (!c) return undefined;
+  const within = (line: number) => line >= fn.startLine && line <= fn.endLine;
+  return percent(c.covered.filter(within).length, c.missed.filter(within).length);
+}
+
+export { sourceFiles } from './sources.js';
+export { TESTS_SYSTEM } from './prompts.js';

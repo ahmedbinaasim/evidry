@@ -182,6 +182,16 @@ Both are written to `evidry/held/` with a `.held` ending and the reason at the t
 
 **A kept test that fails later** is shown by `report` as "failing, not yet judged" and left where it is. The next `unit` or `diff` run applies the conditions above.
 
+Settled while building steps 1 to 6 ([T24](https://github.com/ahmedbinaasim/evidry/issues/46)):
+
+- **Baseline** runs the existing tests `repeat_runs` times. One that never passes is listed as failing and one that passes only sometimes as flaky; neither counts as catching a bug or as a test that already exists.
+- **Choosing**: a function takes the rules of existing tests that carry rule IDs and mention it; the rest go to the model in batches of 15 with every rule that is not retired or in conflict. Approved-rule code goes first, then the least covered by the baseline run. The estimated cost of writing the tests is shown before the first one is written.
+- **Generating**: one call for each function, at most eight tests, written to a new file for each source file. Tests carry a marker, and a line saying which unapproved rules they depend on.
+- **Repairing**: only a test whose setup failed, or whose file did not load, is repaired, twice at most. A repair is refused if any line that asserts changed, or the name did.
+- **Repeating**: a test runs alone and with the existing tests `repeat_runs` times in all. A test that passes only some of the time, in any run, is flaky and dropped.
+- **Judging**: only tests that pass on the real code count as catching a planted bug. A test is kept for the first mutant that nothing already kept catches, or as the first test of an approved rule that has no confirmation and no other kept test. Everything else is dropped with its reason, and coverage before and after is reported.
+- A test that fails on what it expects is listed and not kept; setting it aside and judging it is step 8.
+
 **Planted bugs:** StrykerJS for TypeScript and JavaScript. For Python, Evidry's own ([ADR 0002](adr/0002-evidry-plants-python-bugs-itself.md)): change a comparison, swap an arithmetic or `and`/`or` operator, negate a condition, change a constant, replace a return value, remove a statement; configurable cap per function.
 
 ## 8. `report`

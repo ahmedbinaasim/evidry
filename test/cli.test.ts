@@ -88,3 +88,24 @@ describe('evidry qa', () => {
     expect(result.err).toMatch(/evidry\.yaml needs attention[\s\S]*unknown setting: bogus/);
   });
 });
+
+describe('evidry unit', () => {
+  it('asks for a path', async () => {
+    const result = await call(['unit'], { cwd: shop() });
+    expect(result.code).toBe(2);
+    expect(result.err).toContain('Say which files or folders');
+  });
+
+  it('lists the source files and the cost on a dry run, and calls no model', async () => {
+    const cwd = folder({
+      'evidry.yaml': 'projects:\n  - { path: ., language: typescript, test_runner: vitest }\nmodel: { provider: anthropic, name: claude-haiku-5-5 }\n',
+      'src/cart.ts': 'export const one = () => 1;\n',
+      'src/cart.test.ts': 'test("x", () => {});\n',
+    });
+    const result = await call(['unit', '.', '--dry-run'], { cwd });
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('src/cart.ts');
+    expect(result.out).not.toContain('cart.test.ts');
+    expect(result.out).toContain('Nothing was sent');
+  });
+});
