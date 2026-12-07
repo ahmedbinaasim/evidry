@@ -33,6 +33,18 @@ describe('test files', () => {
   const candidate = (name: string, rules: string[], unapproved: string[] = []) => ({
     name, rules, unapproved, target: 'x', code: `it('${name}', () => {\n  expect(1).toBe(1);\n});`,
   });
+  it('keep a setup statement whole, also when another has lines like its own', () => {
+    const one = '@pytest.fixture\ndef room():\n    return 1';
+    const two = '@pytest.fixture\ndef guest():\n    return 1';
+    expect(mergeHeaders(`import pytest\n\n${one}`, `import pytest\n${two}`)).toBe(`import pytest\n${one}\n${two}`);
+    const js = 'const a = () => {\n  return 1;\n};';
+    expect(mergeHeaders(js, js.replace('a =', 'b ='))).toBe(`${js}\n${js.replace('a =', 'b =')}`);
+  });
+
+  it('count an expected exception as part of what a test expects', () => {
+    expect(sameAssertions('with pytest.raises(ValueError):\n    renew(d, 1)', 'with pytest.raises(TypeError):\n    renew(d, 1)')).toBe(false);
+  });
+
   it('keep each import once and put a marker above each test', () => {
     expect(mergeHeaders("const a = require('a');\nconst b = 1;", "const a = require('a');\n\nconst c = 2;")).toBe("const a = require('a');\nconst b = 1;\nconst c = 2;");
     const text = assemble("const a = 1;", [candidate('one', ['X-1']), candidate('two', [], []), candidate('three', ['X-2', 'X-3'], ['X-3'])], '//');

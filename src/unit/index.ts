@@ -246,7 +246,7 @@ class ProjectRun {
           await this.testFile(file, indexes.map((at) => ({ ...inputs[at]!, prompt: prompts[at]! })));
         } catch (error) {
           if (!(error instanceof Stop)) throw error;
-          const left = [...byFile].slice([...byFile.keys()].indexOf(file)).flatMap(([, list]) => list.map((at) => inputs[at]!.label));
+          const left = [...byFile].slice([...byFile.keys()].indexOf(file)).flatMap(([, list]) => list.map((at) => this.repoPath(inputs[at]!.label)));
           this.result.notReached.push(...left);
           this.outcome.notes.push(`Stopped at the spending limit.`);
           return { outcome: this.outcome, stopped: true };
@@ -254,7 +254,7 @@ class ProjectRun {
       }
     } catch (error) {
       if (!(error instanceof Stop)) throw error;
-      this.result.notReached.push(...found.map((f) => `${f.fn.file}::${f.fn.name}`));
+      this.result.notReached.push(...found.map((f) => this.repoPath(`${f.fn.file}::${f.fn.name}`)));
       this.outcome.notes.push('Stopped at the spending limit.');
       return { outcome: this.outcome, stopped: true };
     }
@@ -432,7 +432,9 @@ class ProjectRun {
   private generationPrompt(i: { label: string; code: string; related: { path: string; text: string }[]; rules: RuleBrief[]; cases: CaseBrief[]; fn: SourceFunction }) {
     return testsPrompt({
       label: i.label, code: i.code, related: i.related, rules: i.rules, cases: i.cases,
-      framework: `${this.project.test_runner} (${this.project.language})`,
+      framework: this.project.language === 'python'
+        ? 'pytest (python). Each test is a function whose name starts with "test_", and "name" is that function name'
+        : `${this.project.test_runner} (${this.project.language})`,
       testFile: 'a new file beside the existing tests',
       existing: [],
     });
@@ -649,6 +651,7 @@ class ProjectRun {
       const planted = await plugins.language.plantBugs(session, plugins.runner, {
         functions: targets,
         testFiles: [...this.baselineFiles, ...this.keptFiles, rel],
+        skip: [...this.baselineFailures].filter(([id]) => !this.baselineIds.has(id)).map(([, t]) => ({ file: t.file, name: t.name })),
         limitPerFunction: this.options.settings.planted_bugs_per_function,
         timeoutSeconds: 900,
       });

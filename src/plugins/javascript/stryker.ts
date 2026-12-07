@@ -13,6 +13,7 @@ import type {
   PlantRequest,
   SourceFunction,
   TestRunnerPlugin,
+  TestRunReport,
 } from '../types.js';
 
 export { STRYKER } from '../../runner/image.js';
@@ -78,9 +79,73 @@ function prepare(session: Session, request: PlantRequest): void {
     timeoutMS: 10_000,
     cleanTempDir: true,
     vitest: { configFile: `${FOLDER}/vitest.config.ts` },
+    // The project's own Jest settings, with only the asked-for test files to run.
+    jest: {
+      projectType: 'custom',
+      enableFindRelatedTests: false,
+      config: { testMatch: request.testFiles.map((file) => `<rootDir>/${glob(slashes(file))}`), testRegex: [] },
+    },
   };
   writeFileSync(join(folder, 'plan.json'), JSON.stringify(plan, null, 2));
   writeFileSync(join(folder, 'vitest.config.ts'), vitestConfig(session.dir, request.testFiles));
+}
+
+/** A file name as a pattern that matches only itself. */
+const glob = (file: string) => file.replace(/[*?{}()[\]]/g, '\\$&');
+
+const declared = /\b(it|test)(\s*\(\s*)(['"`])((?:\\.|(?!\3).)*)\3/g;
+
+/** The test file with these tests, found by the title they are declared with, marked to be skipped. */
+export function skipping(text: string, names: string[]): string {
+  return text.replace(declared, (whole, word: string, open: string, quote: string, title: string) =>
+    names.some((name) => name === title || name.endsWith(` ${title}`)) ? `${word}.skip${open}${quote}${title}${quote}` : whole,
+  );
+}
+
+/**
+ * StrykerJS stops when any test fails before a bug is planted. Tests that are known to fail, and any
+ * that do now, are skipped in the copy; a file that still does not pass is left out. Returns the
+ * files to run, with what each test is called, and how to put the copy back.
+ */
+async function quieten(session: Session, runner: TestRunnerPlugin, request: PlantRequest) {
+  const originals = new Map<string, string>();
+  const restore = () => {
+    for (const [file, text] of originals) writeFileSync(join(session.dir, file), text);
+  };
+  const skip = (list: { file: string; name: string }[]) => {
+    for (const file of new Set(list.map((t) => slashes(t.file)))) {
+      const path = join(session.dir, file);
+      if (!existsSync(path)) continue;
+      const text = readFileSync(path, 'utf8');
+      const next = skipping(text, list.filter((t) => slashes(t.file) === file).map((t) => t.name.replaceAll(' > ', ' ')));
+      if (next === text) continue;
+      if (!originals.has(file)) originals.set(file, text);
+      writeFileSync(path, next);
+    }
+  };
+  const unfit = (report: TestRunReport) => [
+    ...report.tests.filter((test) => test.outcome !== 'passed' && test.outcome !== 'skipped'),
+    ...report.loadErrors.map((error) => ({ ...error, name: '' })),
+  ];
+
+  skip(request.skip ?? []);
+  let files = request.testFiles;
+  let report = await runner.run(session, { files });
+  if (report.status === 'completed' && unfit(report).length > 0) {
+    skip(unfit(report).filter((t) => t.name));
+    report = await runner.run(session, { files });
+    const still = new Set(unfit(report).map((t) => t.file));
+    if (still.size > 0) {
+      files = files.filter((file) => !still.has(slashes(file)));
+      if (files.length > 0) report = await runner.run(session, { files });
+    }
+  }
+  if (report.status !== 'completed' || unfit(report).length > 0 || files.length === 0) {
+    restore();
+    const why = unfit(report)[0]?.file ?? (files.length === 0 ? 'none of the test files pass' : `the run ended with status ${report.status}`);
+    throw new RunnerError(`Bugs cannot be planted while these tests do not pass: ${why}`);
+  }
+  return { files, tests: report.tests, restore };
 }
 
 interface StrykerMutant {
@@ -118,29 +183,27 @@ export async function plantWithStryker(
   runner: TestRunnerPlugin,
   request: PlantRequest,
 ): Promise<MutationReport> {
-  if (session.project.test_runner !== 'vitest') {
-    throw new RunnerError('Planting bugs in Jest projects is not available yet.');
-  }
   if (request.functions.length === 0) return { files: {} };
 
-  // Stryker stops when a test fails before any bug is planted, so look first, and name the test.
-  const baseline = await runner.run(session, { files: request.testFiles });
-  const bad = baseline.tests.filter((test) => test.outcome !== 'passed' && test.outcome !== 'skipped');
-  if (baseline.status !== 'completed' || baseline.loadErrors.length || bad.length) {
-    const why = baseline.loadErrors[0]?.message ?? bad[0]?.id ?? `the run ended with status ${baseline.status}`;
-    throw new RunnerError(`Bugs cannot be planted while these tests do not pass: ${why}`);
-  }
-  const ids = new Map(baseline.tests.map((test) => [normal(test.file, test.name), test.id]));
+  const quiet = await quieten(session, runner, request);
+  // Jest's results name a test by its title alone; its id holds the whole name, as StrykerJS does.
+  const jest = session.project.test_runner === 'jest';
+  const ids = new Map(quiet.tests.map((test) => [normal(test.file, jest ? test.id.slice(test.file.length + 2) : test.name), test.id]));
 
-  await attach(session);
-  prepare(session, request);
-  const result = await session.run({
-    command: session.node,
-    args: [`${FOLDER}/run.mjs`, 'run', `${FOLDER}/config.mjs`],
-    env: { FORCE_COLOR: '0' },
-    timeoutSeconds: request.timeoutSeconds ?? 1800,
-    outputs: [REPORT],
-  });
+  let result;
+  try {
+    await attach(session);
+    prepare(session, { ...request, testFiles: quiet.files });
+    result = await session.run({
+      command: session.node,
+      args: [`${FOLDER}/run.mjs`, 'run', `${FOLDER}/config.mjs`],
+      env: { FORCE_COLOR: '0' },
+      timeoutSeconds: request.timeoutSeconds ?? 1800,
+      outputs: [REPORT],
+    });
+  } finally {
+    quiet.restore();
+  }
   const reportFile = join(session.dir, REPORT);
   if (!existsSync(reportFile)) {
     const tail = (result.stdout + result.stderr).slice(-1500);
