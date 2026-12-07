@@ -140,6 +140,18 @@ describe.runIf(process.env.EVIDRY_SAMPLE_TESTS)('unit and diff on the three samp
     settings = parseSettings(
       `${readFileSync(join(samples, 'evidry.yaml'), 'utf8')}model: { provider: anthropic, name: claude-haiku-5-5 }\nisolation: none\nrepeat_runs: 2\nplanted_bugs_per_function: 4\n`,
     );
+    // Each sample has one deliberately flaky test. With so few repeats it passes for sound now and
+    // then, and can then take the credit for a planted bug; leave them out of these copies.
+    for (const [file, test] of [
+      ['shop-ts/test/checkout.test.ts', /\n {2}it\('gives an even order reference'[\s\S]*?\n {2}\}\);\n/],
+      ['booking-js/test/booking.test.js', /\n {2}it\('gives an even queue position'[\s\S]*?\n {2}\}\);\n/],
+      ['library-py/tests/test_loans.py', /def test_queue_number_is_even\(\):\r?\n.*\r?\n/],
+    ] as const) {
+      const path = join(repository, file);
+      const text = readFileSync(path, 'utf8').replaceAll('\r\n', '\n');
+      expect(text).toMatch(test);
+      writeFileSync(path, text.replace(test, '\n'));
+    }
     git('init', '-q', '-b', 'main');
     git('add', '-A');
     git('commit', '-q', '-m', 'start');
