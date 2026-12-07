@@ -153,18 +153,19 @@ describe.runIf(process.env.EVIDRY_SAMPLE_TESTS)('unit and diff on the three samp
   const of = (project: string) => first.projects.find((p) => p.project === project)!;
 
   it.each([
-    ['shop-ts', 'CHK-1', 'CHK-4', 'test/cart.evidry.test.ts'],
-    ['booking-js', 'BKG-2', 'BKG-1', 'test/booking.evidry.test.js'],
-    ['library-py', 'LOAN-1', 'LOAN-2', 'tests/test_loans_evidry.py'],
-  ])('%s: keeps tests, confirms the rule the code obeys and holds the one it breaks', (project, obeyed, broken, file) => {
+    // The shop's own tests already catch every bug planted in what is tested, so its new test is
+    // kept for the rule; the others also catch bugs that nothing else does.
+    ['shop-ts', 'CHK-1', 'CHK-4', 'test/cart.evidry.test.ts', /^is the first test for approved rule CHK-1$/],
+    ['booking-js', 'BKG-2', 'BKG-1', 'test/booking.evidry.test.js', /catches a planted bug/],
+    ['library-py', 'LOAN-1', 'LOAN-2', 'tests/test_loans_evidry.py', /catches a planted bug/],
+  ])('%s: keeps tests, confirms the rule the code obeys and holds the one it breaks', (project, obeyed, broken, file, reason) => {
     const outcome = of(project);
     expect(outcome.notes).toEqual([]);
     expect(outcome.confirmed.map((c) => c.rule)).toEqual([obeyed]);
     expect(outcome.held.map((h) => [h.rules[0], h.kind])).toEqual([[broken, 'suspected bug']]);
     expect(outcome.files).toEqual([`${project}/${file}`]);
     expect(existsSync(join(repository, project, file))).toBe(true);
-    // Bugs really were planted: something was kept for catching one.
-    expect(outcome.kept.some((t) => /catches a planted bug/.test(t.reason))).toBe(true);
+    expect(outcome.kept[0]!.reason).toMatch(reason);
     // The baseline's already failing test is left out, not accused.
     expect(outcome.baseline.failing.join()).toMatch(/label|formats an amount/);
   });
