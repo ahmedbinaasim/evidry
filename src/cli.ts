@@ -7,6 +7,7 @@ import { reportCommand } from './commands/report.js';
 import { unit } from './commands/unit.js';
 import type { Context, Output } from './commands/context.js';
 import { FileProblem } from './files/index.js';
+import { DiffProblem } from './unit/changes.js';
 import { ConsentError, ModelConfigError, ModelError, SpendLimitError } from './model/index.js';
 import { loadSettings, SETTINGS_FILE, SettingsError } from './settings.js';
 
@@ -15,15 +16,16 @@ export type { Context, Output } from './commands/context.js';
 const HELP = `Usage: evidry <command> [options]
 
 Writes unit tests and QA cases, and shows the evidence for each one.
-This is an unfinished build: "qa", "unit" and "report" are available so far.
+This is an unfinished build: "qa", "unit", "diff" and "report" are available so far.
 
 Commands:
   qa <file>...    Propose rules, open questions and QA cases from requirement files
   unit <path>...  Write unit tests for files or folders, and keep those that prove something
+  diff <branch>   The same as unit, only for functions this branch changed
   report          Re-run the linked tests and say what each rule stands on; no model is called
 
 Options:
-  --feature <name>  With unit: use only the rules of one feature
+  --feature <name>  With unit and diff: use only the rules of one feature
   --dry-run      List what would be sent and a rough cost, without calling a model
   --yes-send     Allow sending to the model for this run only
   -h, --help     Show this help
@@ -86,7 +88,7 @@ export async function run(args: string[], output: Output, context: Context = def
     output.out(parsed.values.version ? version() : HELP);
     return 0;
   }
-  if (command !== 'qa' && command !== 'unit' && command !== 'report') {
+  if (command !== 'qa' && command !== 'unit' && command !== 'diff' && command !== 'report') {
     output.err(`Unknown command: ${command}`);
     return 2;
   }
@@ -101,6 +103,13 @@ export async function run(args: string[], output: Output, context: Context = def
     const files = rest.map((path) => relative(repository, resolve(context.cwd, path)) || '.');
     const common = { dryRun: Boolean(parsed.values['dry-run']), yesSend: Boolean(parsed.values['yes-send']), repository, settings };
     if (command === 'report') return await reportCommand({ repository, settings }, output, context);
+    if (command === 'diff') {
+      if (rest.length !== 1) {
+        output.err('Say which branch to compare with: evidry diff <branch>');
+        return 2;
+      }
+      return await unit({ ...common, paths: [], against: rest[0], feature: parsed.values.feature }, output, context);
+    }
     if (command === 'unit') return await unit({ ...common, paths: files, feature: parsed.values.feature }, output, context);
     return await qa({ ...common, files }, output, context);
   } catch (error) {
@@ -112,7 +121,7 @@ export async function run(args: string[], output: Output, context: Context = def
 function describe(error: unknown): string {
   if (error instanceof SettingsError) return `${SETTINGS_FILE} needs attention:\n${error.problems.map((p) => `  ${p}`).join('\n')}`;
   if (error instanceof FileProblem || error instanceof Error) {
-    const known = [ConsentError, ModelConfigError, ModelError, SpendLimitError].some((type) => error instanceof type);
+    const known = [ConsentError, DiffProblem, ModelConfigError, ModelError, SpendLimitError].some((type) => error instanceof type);
     return known || error instanceof FileProblem ? error.message : `Evidry stopped: ${error.message}`;
   }
   return `Evidry stopped: ${String(error)}`;

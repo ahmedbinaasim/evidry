@@ -1,4 +1,5 @@
-import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { type Context, run } from '../src/cli.js';
@@ -107,5 +108,36 @@ describe('evidry unit', () => {
     expect(result.out).toContain('src/cart.ts');
     expect(result.out).not.toContain('cart.test.ts');
     expect(result.out).toContain('Nothing was sent');
+  });
+});
+
+describe('evidry diff', () => {
+  const committed = () => {
+    const cwd = folder({
+      'evidry.yaml': 'projects:\n  - { path: ., language: typescript, test_runner: vitest }\nmodel: { provider: anthropic, name: claude-haiku-5-5 }\n',
+      'src/cart.ts': 'export const one = () => 1;\n',
+    });
+    const git = (...args: string[]) =>
+      execFileSync('git', ['-C', cwd, '-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...args], { stdio: 'pipe' });
+    git('init', '-q', '-b', 'main');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'start');
+    return cwd;
+  };
+
+  it('asks for a branch it can compare with', async () => {
+    const cwd = committed();
+    expect(await call(['diff'], { cwd })).toMatchObject({ code: 2, err: expect.stringContaining('evidry diff <branch>') });
+    expect(await call(['diff', 'no-such'], { cwd })).toMatchObject({ code: 2, err: expect.stringContaining('could not compare with "no-such"') });
+  });
+
+  it('says when nothing changed, and takes only changed files otherwise', async () => {
+    const cwd = committed();
+    expect(await call(['diff', 'main'], { cwd })).toMatchObject({ code: 0, out: expect.stringContaining('No source files changed') });
+    writeFileSync(join(cwd, 'src', 'new.ts'), 'export const two = () => 2;\n');
+    const result = await call(['diff', 'main', '--dry-run'], { cwd });
+    expect(result.code).toBe(0);
+    expect(result.out).toContain('src/new.ts');
+    expect(result.out).not.toContain('src/cart.ts');
   });
 });

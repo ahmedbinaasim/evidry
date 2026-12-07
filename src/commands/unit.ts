@@ -1,16 +1,19 @@
 // `evidry unit <path>...` (spec sections 3 and 7), steps 1 to 8: tests are written, repaired,
-// repeated, judged, and the rules they prove confirmed. What fails on an expectation is listed; it is not yet set aside.
+// repeated, judged, the rules they prove confirmed, and failing ones held.
+// `evidry diff <branch>` is the same, for the functions the current branch changed.
 import { join } from 'node:path';
 import { dryRun, estimateTokens, formatDryRun, ModelService, money } from '../model/index.js';
 import { updateResults } from '../report/results.js';
 import { createRunner, type Runner } from '../runner/index.js';
 import { excluder } from '../runner/exclude.js';
 import type { Settings } from '../settings.js';
-import { proposeTests, sourceFiles, TESTS_SYSTEM, type UnitResult } from '../unit/index.js';
+import { changedSince, proposeTests, sourceFiles, TESTS_SYSTEM, type UnitResult } from '../unit/index.js';
 import type { Context, Output } from './context.js';
 
 export interface UnitOptions {
   paths: string[];
+  /** For `diff`: the branch to compare with. Paths are then the changed files. */
+  against?: string;
   feature?: string;
   dryRun: boolean;
   yesSend: boolean;
@@ -22,14 +25,20 @@ const slashes = (path: string) => path.replaceAll('\\', '/');
 
 export async function unit(options: UnitOptions, output: Output, context: Context, runner?: Runner): Promise<number> {
   const { repository, settings } = options;
-  if (options.paths.length === 0) {
+  const changed = options.against === undefined ? undefined : changedSince(repository, options.against);
+  const paths = changed ? [...changed.keys()] : options.paths;
+  if (changed && !settings.projects.some((project) => sourceFiles(repository, project, paths).length > 0)) {
+    output.out(`No source files changed since this branch left ${options.against}.`);
+    return 0;
+  }
+  if (paths.length === 0) {
     output.err('Say which files or folders to test. "." means everything.');
     return 2;
   }
   if (options.dryRun) {
     const excluded = excluder(settings.exclude);
     const files = settings.projects.flatMap((project) =>
-      sourceFiles(repository, project, options.paths, (path) => excluded(slashes(join(project.path, path)))).map((file) =>
+      sourceFiles(repository, project, paths, (path) => excluded(slashes(join(project.path, path)))).map((file) =>
         slashes(join(project.path, file)).replace(/^\.\//, ''),
       ),
     );
@@ -45,7 +54,8 @@ export async function unit(options: UnitOptions, output: Output, context: Contex
     settings,
     service,
     runner: active,
-    paths: options.paths,
+    paths,
+    changed,
     feature: options.feature,
     env: context.env,
     announce: (text) => output.out(text),
@@ -71,6 +81,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 export function summary(result: UnitResult): string {
   const lines: string[] = [];
   if (result.projects.length === 0) lines.push('No source files found for these paths.');
+  else if (result.calls === 0 && result.notReached.length === 0 && result.projects.every((p) => p.kept.length === 0)) lines.push('No functions to work on.');
   for (const p of result.projects) {
     const b = p.baseline;
     lines.push(`${p.project}: ${plural(b.passing, 'existing test')} pass.`);
