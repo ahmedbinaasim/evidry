@@ -180,7 +180,7 @@ function limited(mutants: Mutant[], limit: number): Mutant[] {
 }
 
 // eslint-disable-next-line no-control-regex -- colour codes start with the escape character
-const plain = (text: string) => text.replace(/\[[0-9;]*m/g, '');
+const plain = (text: string) => text.replace(/\u001b\[[0-9;]*m/g, '');
 
 /** The lines that say what went wrong, as one line: what is shown to the person is one line. */
 function telling(output: string): string {
