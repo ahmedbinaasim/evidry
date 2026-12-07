@@ -178,6 +178,13 @@ function limited(mutants: Mutant[], limit: number): Mutant[] {
   return kept;
 }
 
+/** The lines that say what went wrong, as one line: what is shown to the person is one line. */
+function telling(output: string): string {
+  const lines = output.split('\n').map((line) => line.trim()).filter(Boolean);
+  const errors = lines.filter((line) => /\bERROR\b|Error\b/.test(line));
+  return (errors.length ? errors.slice(0, 4) : lines.slice(-4)).join(' | ').slice(0, 1200) || 'nothing';
+}
+
 export async function plantWithStryker(
   session: Session,
   runner: TestRunnerPlugin,
@@ -206,9 +213,12 @@ export async function plantWithStryker(
   }
   const reportFile = join(session.dir, REPORT);
   if (!existsSync(reportFile)) {
-    const tail = (result.stdout + result.stderr).slice(-1500);
     throw new RunnerError(
-      result.timedOut ? 'StrykerJS ran out of time.' : `StrykerJS gave no report. It said:\n${tail}`,
+      result.timedOut
+        ? 'StrykerJS ran out of time.'
+        : result.outOfMemory
+          ? 'StrykerJS ran out of memory.'
+          : `StrykerJS gave no report. It said: ${telling(result.stdout + result.stderr)}`,
     );
   }
   const stryker = JSON.parse(readFileSync(reportFile, 'utf8')) as StrykerReport;
