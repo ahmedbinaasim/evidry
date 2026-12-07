@@ -202,7 +202,7 @@ Settled while building `diff` ([T28](https://github.com/ahmedbinaasim/evidry/iss
 Settled while building Jest, Python and mixed repositories ([T29](https://github.com/ahmedbinaasim/evidry/issues/51)):
 
 - **Mixed repositories**: each project in the settings is run on its own, with its own runner and baseline, and all share the rules.
-- **Tests that already fail or are flaky** are skipped in the temporary copy while bugs are planted in TypeScript and JavaScript, since StrykerJS stops at any failure. A test is found by the title it is declared with; a file that still does not pass is left out of that planting.
+- **Tests that already fail or are flaky** are skipped in the temporary copy while bugs are planted in TypeScript and JavaScript, since StrykerJS stops at any failure. A test is found by the title it is declared with; a file that still does not pass is left out of that planting. A flaky test that fails only in StrykerJS's first run is skipped as well and planting is tried again, three times at most.
 - **Setup** that tests share is merged one whole statement at a time, and a repair may not change an expected exception.
 
 **Planted bugs:** StrykerJS for TypeScript and JavaScript. For Python, Evidry's own ([ADR 0002](adr/0002-evidry-plants-python-bugs-itself.md)): change a comparison, swap an arithmetic or `and`/`or` operator, negate a condition, change a constant, replace a return value, remove a statement; configurable cap per function.

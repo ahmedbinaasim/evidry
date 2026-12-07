@@ -24,7 +24,7 @@ describe.runIf(process.env.EVIDRY_SAMPLE_TESTS)('planting bugs in a Jest project
       mkdirSync(join(session.dir, 'test'), { recursive: true });
       writeFileSync(
         join(session.dir, 'test', 'price.test.js'),
-        "const { price } = require('../src/booking');\ndescribe('price', () => {\n  it('is the rate for one night', () => {\n    expect(price({ rate: 100 }, '2027-03-01', '2027-03-02')).toBe(100);\n  });\n});\n",
+        "const { price } = require('../src/booking');\ndescribe('price', () => {\n  it('is the rate for one night', () => {\n    expect(price({ rate: 100 }, '2027-03-01', '2027-03-02')).toBe(100);\n  });\n  // As a flaky test can: it passes when Evidry looks and fails in StrykerJS's own first run.\n  it('fails only while bugs are planted', () => {\n    expect(process.cwd()).not.toContain('stryker');\n  });\n});\n",
       );
       const files = ['test/booking.test.js', 'test/price.test.js'];
       const before = files.map((file) => readFileSync(join(session.dir, file), 'utf8'));
@@ -42,7 +42,7 @@ describe.runIf(process.env.EVIDRY_SAMPLE_TESTS)('planting bugs in a Jest project
       const killers = new Set(mutants.filter((m) => m.status === 'Killed').flatMap((m) => m.killedBy ?? []));
       expect(killers).toContain('test/price.test.js::price is the rate for one night');
       expect(killers).toContain('test/booking.test.js::booking charges the nightly rate for each night');
-      expect([...killers].join()).not.toMatch(/queue position|labels a room/);
+      expect([...killers].join()).not.toMatch(/queue position|labels a room|only while/);
       expect(files.map((file) => readFileSync(join(session.dir, file), 'utf8'))).toEqual(before);
     } finally {
       copy.dispose();

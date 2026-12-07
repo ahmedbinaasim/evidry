@@ -12,6 +12,7 @@ import type {
   MutationReport,
   PlantRequest,
   SourceFunction,
+  TestResult,
   TestRunnerPlugin,
   TestRunReport,
 } from '../types.js';
@@ -178,6 +179,9 @@ function limited(mutants: Mutant[], limit: number): Mutant[] {
   return kept;
 }
 
+// eslint-disable-next-line no-control-regex -- colour codes start with the escape character
+const plain = (text: string) => text.replace(/\[[0-9;]*m/g, '');
+
 /** The lines that say what went wrong, as one line: what is shown to the person is one line. */
 function telling(output: string): string {
   const lines = output.split('\n').map((line) => line.trim()).filter(Boolean);
@@ -192,33 +196,47 @@ export async function plantWithStryker(
 ): Promise<MutationReport> {
   if (request.functions.length === 0) return { files: {} };
 
-  const quiet = await quieten(session, runner, request);
   // Jest's results name a test by its title alone; its id holds the whole name, as StrykerJS does.
   const jest = session.project.test_runner === 'jest';
-  const ids = new Map(quiet.tests.map((test) => [normal(test.file, jest ? test.id.slice(test.file.length + 2) : test.name), test.id]));
-
-  let result;
-  try {
-    await attach(session);
-    prepare(session, { ...request, testFiles: quiet.files });
-    result = await session.run({
-      command: session.node,
-      args: [`${FOLDER}/run.mjs`, 'run', `${FOLDER}/config.mjs`],
-      env: { FORCE_COLOR: '0' },
-      timeoutSeconds: request.timeoutSeconds ?? 1800,
-      outputs: [REPORT],
-    });
-  } finally {
-    quiet.restore();
-  }
+  const whole = (test: TestResult) => (jest ? test.id.slice(test.file.length + 2) : test.name).replaceAll(' > ', ' ');
   const reportFile = join(session.dir, REPORT);
-  if (!existsSync(reportFile)) {
+
+  let skip = request.skip ?? [];
+  let ids: Map<string, string>;
+  for (let attempt = 1; ; attempt++) {
+    const quiet = await quieten(session, runner, { ...request, skip });
+    ids = new Map(quiet.tests.map((test) => [normal(test.file, whole(test)), test.id]));
+    let result;
+    try {
+      await attach(session);
+      prepare(session, { ...request, testFiles: quiet.files });
+      result = await session.run({
+        command: session.node,
+        args: [`${FOLDER}/run.mjs`, 'run', `${FOLDER}/config.mjs`],
+        env: { FORCE_COLOR: '0' },
+        timeoutSeconds: request.timeoutSeconds ?? 1800,
+        outputs: [REPORT],
+      });
+    } finally {
+      quiet.restore();
+    }
+    if (existsSync(reportFile)) break;
+
+    // A flaky test can pass every time before and still fail in StrykerJS's own first run, which
+    // names it. Skip those named and try again.
+    const said = plain(result.stdout + result.stderr);
+    const lines = new Set(said.split('\n').map((line) => line.trim().replaceAll(' > ', ' ')));
+    const failed = said.includes('initial test run') ? quiet.tests.filter((t) => t.outcome === 'passed' && lines.has(whole(t))) : [];
+    if (attempt < 3 && failed.length > 0) {
+      skip = [...skip, ...failed.map((t) => ({ file: t.file, name: t.name }))];
+      continue;
+    }
     throw new RunnerError(
       result.timedOut
         ? 'StrykerJS ran out of time.'
         : result.outOfMemory
           ? 'StrykerJS ran out of memory.'
-          : `StrykerJS gave no report. It said: ${telling(result.stdout + result.stderr)}`,
+          : `StrykerJS gave no report. It said: ${telling(said)}`,
     );
   }
   const stryker = JSON.parse(readFileSync(reportFile, 'utf8')) as StrykerReport;
