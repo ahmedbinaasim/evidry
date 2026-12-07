@@ -12,7 +12,7 @@ import type { Project, SourceFunction, TestRunReport } from '../plugins/types.js
 import { type Runner } from '../runner/index.js';
 import { excluder } from '../runner/exclude.js';
 import type { Settings } from '../settings.js';
-import { holdTest, loadAllState, recordConfirmation, recordIds, recordTest, UNLINKED, updateState } from '../state/index.js';
+import { fingerprint, holdTest, loadAllState, loadState, recordConfirmation, recordIds, recordTest, UNLINKED, updateState } from '../state/index.js';
 import { understood } from '../qa/rules.js';
 import { assemble, type Candidate, mergeHeaders, sameAssertions, verdictOf } from './assemble.js';
 import {
@@ -20,6 +20,7 @@ import {
   TESTS_SYSTEM, testsPrompt,
 } from './prompts.js';
 import { breakReply, failureReply, matchReply, repairReply, testsReply } from './schema.js';
+import { type Changes, touches } from './changes.js';
 import { type FailureKind, heldFolder, heldText, scenarioKey, scenarioText } from './failures.js';
 import { sourceFiles } from './sources.js';
 
@@ -30,6 +31,8 @@ export interface UnitOptions {
   runner: Runner;
   /** Files and folders, relative to the repository. */
   paths: string[];
+  /** For `diff`: only functions that these changes touch are worked on. */
+  changed?: Changes;
   /** Limits the rules used to those of one feature. */
   feature?: string;
   /** For tests: other plugins. */
@@ -105,7 +108,8 @@ export async function proposeTests(options: UnitOptions): Promise<UnitResult> {
   let stopped = false;
   for (const project of settings.projects) {
     if (stopped) break;
-    const files = sourceFiles(repository, project, options.paths, (path) => excluded(slashes(join(project.path, path))));
+    let files = sourceFiles(repository, project, options.paths, (path) => excluded(slashes(join(project.path, path))));
+    if (options.changed) files = files.filter((path) => options.changed!.has(slashes(join(project.path, path))));
     if (files.length === 0) continue;
     const copy = options.runner.copy();
     try {
@@ -200,6 +204,7 @@ class ProjectRun {
       }
       const lines = sent.send[0]!.text.split('\n');
       for (const fn of await this.plugins.language.functions(this.session.dir, [file])) {
+        if (this.options.changed && !touches(this.options.changed.get(this.repoPath(file)), fn.startLine, fn.endLine)) continue;
         const related = await this.relatedOf(fn);
         found.push({ fn, code: lines.slice(fn.startLine - 1, fn.endLine).join('\n'), related });
       }
@@ -230,6 +235,8 @@ class ProjectRun {
         this.result.estimateUsd = (this.result.estimateUsd ?? 0) + total;
         this.options.announce?.(`${this.project.path}: ${inputs.length} functions to test, at most about $${total.toFixed(2)} for writing tests (more if repairs are needed).`);
       }
+
+      await this.reconfirm(inputs);
 
       // 3 to 6, one source file at a time.
       const byFile = new Map<string, number[]>();
@@ -317,14 +324,53 @@ class ProjectRun {
     }
   }
 
+  /** A confirmation made before the code changed is made again, with the tests that made it. */
+  private async reconfirm(inputs: { fn: SourceFunction; label: string; code: string; rules: RuleBrief[] }[]): Promise<void> {
+    const now = new Map(inputs.map((i) => [`${this.repoPath(i.fn.file)}::${i.fn.name}`, i]));
+    for (const [rule, { feature, rule: written }] of this.rules) {
+      if (written.status !== 'approved') continue;
+      const memory = loadState(this.options.repository, feature).rules[rule];
+      const current = (memory?.confirmations ?? []).filter((c) => c.wording === fingerprint(written.wording));
+      const moved = current.filter((c) => Object.entries(c.code).some(([label, before]) => now.has(label) && fingerprint(now.get(label)!.code) !== before));
+      if (moved.length === 0) continue;
+      // The test must still pass on the code as it is now before a break can say anything.
+      const tests = moved.flatMap((c) => {
+        const seen = this.baselineFailures.get(c.test);
+        return seen && this.baselineIds.has(c.test) ? [{ name: seen.name, file: seen.file, id: c.test }] : [];
+      });
+      if (tests.length === 0) {
+        this.outcome.unconfirmed.push({ rule, reason: 'its code changed and the test that confirmed it no longer passes' });
+        continue;
+      }
+      // All the code the rule was confirmed against, also what this run is not working on, so that
+      // the new record does not forget any of it.
+      const targets = [];
+      for (const label of new Set(moved.flatMap((c) => Object.keys(c.code)))) {
+        const target = now.get(label) ?? (await this.functionAt(label));
+        if (target) targets.push({ ...target, rules: [this.briefOf(rule)] });
+      }
+      const found = await this.confirm(rule, tests, targets);
+      if (!found.ok) this.outcome.unconfirmed.push({ rule, reason: `its code changed and it could not be confirmed again: ${found.reason}` });
+    }
+  }
+
+  /** A function of this project by its `path::name` from the repository, if it is still there and may be sent. */
+  private async functionAt(label: string) {
+    const [path, name] = label.split('::');
+    const prefix = this.repoPath('.') === '.' ? '' : `${this.repoPath('.')}/`;
+    if (!path?.startsWith(prefix)) return undefined;
+    const sent = selectFiles(this.options.repository, [path], this.options.settings, this.options.env).send[0];
+    if (!sent) return undefined;
+    const file = path.slice(prefix.length);
+    const fn = (await this.plugins.language.functions(this.session.dir, [file])).find((f) => f.name === name);
+    return fn && { fn, label: `${file}::${fn.name}`, code: sent.text.split('\n').slice(fn.startLine - 1, fn.endLine).join('\n') };
+  }
+
   /** 7. Breaks one rule in the session's copy and sees whether a linked test fails on what it expects. */
   private async confirm(
     rule: string,
-    tests: Candidate[],
+    tests: { name: string; file: string; id: string }[],
     inputs: { fn: SourceFunction; label: string; code: string; rules: RuleBrief[] }[],
-    rel: string,
-    source: string,
-    ids: Map<Candidate, string>,
   ): Promise<{ ok: true } | { ok: false; reason: string }> {
     const { session } = this;
     const no = (reason: string) => ({ ok: false as const, reason });
@@ -348,26 +394,26 @@ class ProjectRun {
     let report: TestRunReport;
     try {
       writeFileSync(path, original.slice(0, at) + made.replace + original.slice(at + made.find.length));
-      report = await this.plugins.runner.run(session, { files: [rel] });
+      report = await this.plugins.runner.run(session, { files: [...new Set(tests.map((t) => t.file))] });
     } finally {
       writeFileSync(path, original);
     }
-    if (report.status !== 'completed' || report.loadErrors.some((e) => e.file === rel)) return no('the broken code could not be run');
-    const failed = tests.find((c) => verdictOf(report, rel, c.name).kind === 'wrong');
+    if (report.status !== 'completed' || report.loadErrors.some((e) => tests.some((t) => t.file === e.file))) return no('the broken code could not be run');
+    const failed = tests.find((t) => verdictOf(report, t.file, t.name).kind === 'wrong');
     if (!failed) return no('every linked test still passes when the rule is broken');
 
     const change = `${target.fn.file} line ${line}: "${made.find.trim()}" became "${made.replace.trim()}". ${made.description.trim()}`.slice(0, 400);
     const { feature } = this.rules.get(rule)!;
-    const code = Object.fromEntries(targets.map((t) => [t.label, t.code]));
+    // By path from the repository, as `report` looks the functions up again.
+    const code = Object.fromEntries(targets.map((t) => [`${this.repoPath(t.fn.file)}::${t.fn.name}`, t.code]));
     updateState(this.options.repository, feature, (state) =>
       recordConfirmation(state, {
-        rule, wording: this.rules.get(rule)!.rule.wording, test: ids.get(failed)!, change,
+        rule, wording: this.rules.get(rule)!.rule.wording, test: failed.id, change,
         date: (this.options.now?.() ?? new Date()).toISOString().slice(0, 10), code,
       }),
     );
     this.confirmed.add(rule);
     this.outcome.confirmed.push({ rule, test: failed.name, change });
-    void source;
     return { ok: true };
   }
 
@@ -645,7 +691,7 @@ class ProjectRun {
         }
       }
       for (const [rule, tests] of rules) {
-        const found = await this.confirm(rule, tests, inputs, rel, source, ids);
+        const found = await this.confirm(rule, tests.map((c) => ({ name: c.name, file: rel, id: ids.get(c)! })), inputs);
         if (found.ok) continue;
         this.outcome.unconfirmed.push({ rule, reason: found.reason });
         // A test kept only for this rule has nothing else to show.
@@ -715,3 +761,4 @@ function coverageIn(coverage: NonNullable<TestRunReport['coverage']>, fn: Source
 
 export { sourceFiles } from './sources.js';
 export { TESTS_SYSTEM } from './prompts.js';
+export { changedSince, DiffProblem } from './changes.js';
