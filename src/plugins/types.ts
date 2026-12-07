@@ -107,6 +107,8 @@ export interface PlantRequest {
   functions: SourceFunction[];
   /** The tests that are asked whether they notice each bug. */
   testFiles: string[];
+  /** Tests in those files known to fail or to be flaky, by file and name: they say nothing. */
+  skip?: { file: string; name: string }[];
   limitPerFunction: number;
   /** For the whole run, which can take long. */
   timeoutSeconds?: number;

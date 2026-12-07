@@ -13,17 +13,24 @@ export interface Candidate {
   target: string;
 }
 
-/** The lines of imports and setup, each once, in the order first seen. */
-export function mergeHeaders(...headers: string[]): string {
-  const seen = new Set<string>();
-  const lines: string[] = [];
-  for (const line of headers.flatMap((h) => h.split(/\r?\n/))) {
-    const key = line.trim();
-    if (key === '') continue;
-    if (!seen.has(key)) lines.push(line.replace(/\s+$/, ''));
-    seen.add(key);
+/**
+ * A header cut into its statements: a line at the margin with what is indented under it or closes
+ * it, and any decorators above it.
+ */
+function statements(header: string): string[] {
+  const found: string[][] = [];
+  for (const line of header.split(/\r?\n/).map((l) => l.replace(/\s+$/, ''))) {
+    if (line === '') continue;
+    const last = found.at(-1);
+    if (last && (/^[\s)\]}]/.test(line) || last.at(-1)!.startsWith('@'))) last.push(line);
+    else found.push([line]);
   }
-  return lines.join('\n');
+  return found.map((lines) => lines.join('\n'));
+}
+
+/** The statements of imports and setup, each once, in the order first seen. */
+export function mergeHeaders(...headers: string[]): string {
+  return [...new Set(headers.flatMap(statements))].join('\n');
 }
 
 export function assemble(header: string, candidates: Candidate[], prefix: CommentPrefix): string {
@@ -41,7 +48,7 @@ export function assemble(header: string, candidates: Candidate[], prefix: Commen
 export function assertionLines(code: string): string[] {
   return code
     .split(/\r?\n/)
-    .filter((line) => /\b(?:expect|assert\w*|should)\b|\.to[A-Z]\w*\(|\bself\.assert/.test(line))
+    .filter((line) => /\b(?:expect|assert\w*|should|raises)\b|\.to[A-Z]\w*\(|\bself\.assert/.test(line))
     .map((line) => line.replace(/\s+/g, ' ').trim());
 }
 
