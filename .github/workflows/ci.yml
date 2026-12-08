@@ -80,7 +80,7 @@ jobs:
           cd "$RUNNER_TEMP/shop-v4"
           rm -r node_modules package-lock.json
           npx --yes npm@11 install --no-audit --no-fund --save-exact -D vitest@4
-      - run: npx vitest run test/plugins/vitest/local.test.ts test/plugins/javascript/local.test.ts
+      - run: npx vitest run test/plugins/vitest/local.test.ts test/plugins/vitest/plant.test.ts test/plugins/javascript/local.test.ts
         shell: bash
         env:
           EVIDRY_SAMPLE_TESTS: '1'

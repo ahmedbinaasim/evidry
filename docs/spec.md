@@ -38,6 +38,11 @@ Common to commands that call a model: `--dry-run` lists the files that would be 
 
 Terminal output is a short summary. Reasons go in files.
 
+Settled while building `init` ([T21](https://github.com/ahmedbinaasim/evidry/issues/43)):
+
+- `evidry.yaml` is written at the top of the Git repository, or in the current folder outside one. If one is already there, here or above, `init` leaves it and exits 2, as it does when no project is found.
+- The model is the first of Anthropic, OpenAI and Google whose usual key variable is set, with an inexpensive model of that provider; only whether the variable is set is looked at. With none set, the model is written as a comment. `isolation` and `spend_limit_usd` are shown as comments, so the defaults apply.
+
 **Exit codes [C2]:** `0` nothing needs the user; `1` there are findings that need the user (suspected bugs, unexplained or unjudged failures, rule conflicts); `2` Evidry could not do its job.
 
 ## 4. Files in the user's repository

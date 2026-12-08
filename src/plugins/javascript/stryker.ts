@@ -196,9 +196,8 @@ export async function plantWithStryker(
 ): Promise<MutationReport> {
   if (request.functions.length === 0) return { files: {} };
 
-  // Jest's results name a test by its title alone; its id holds the whole name, as StrykerJS does.
-  const jest = session.project.test_runner === 'jest';
-  const whole = (test: TestResult) => (jest ? test.id.slice(test.file.length + 2) : test.name).replaceAll(' > ', ' ');
+  // A test's name is its title alone; its id holds the describe blocks too, as StrykerJS does.
+  const whole = (test: TestResult) => test.id.slice(test.file.length + 2).replaceAll(' > ', ' ');
   const reportFile = join(session.dir, REPORT);
 
   let skip = request.skip ?? [];

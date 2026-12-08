@@ -44,6 +44,15 @@ function languageOf(dir: string, manifest: Manifest): Project['language'] {
   return files.some((f) => /\.[cm]?tsx?$/.test(f) && !f.endsWith('.d.ts')) ? 'typescript' : 'javascript';
 }
 
+/** A manifest that cannot be read, such as a broken one kept as test data, is no project. */
+function readManifest(path: string): Manifest | undefined {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, '')) as Manifest;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Every folder with a package.json that names a supported test runner. */
 export function findProjects(repository: string): Project[] {
   const found: Project[] = [];
@@ -51,9 +60,9 @@ export function findProjects(repository: string): Project[] {
     const dir = join(repository, folder);
     const manifestPath = join(dir, 'package.json');
     if (existsSync(manifestPath)) {
-      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Manifest;
-      const runner = runnerOf(manifest);
-      if (runner) {
+      const manifest = readManifest(manifestPath);
+      const runner = manifest && runnerOf(manifest);
+      if (manifest && runner) {
         found.push({ path: folder || '.', language: languageOf(dir, manifest), test_runner: runner });
       }
     }
