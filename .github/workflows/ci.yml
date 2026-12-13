@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   check:
@@ -19,6 +20,9 @@ jobs:
         node: [22, 24]
     steps:
       - uses: actions/checkout@v7
+      - uses: garnet-org/action@800806fc092862eab406a1e7fab048a3608cfbef  # v2.6.1
+        with:
+          job_index: ${{ strategy.job-index }}
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
@@ -37,6 +41,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - uses: garnet-org/action@800806fc092862eab406a1e7fab048a3608cfbef  # v2.6.1
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -56,6 +61,9 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
       - uses: actions/checkout@v7
+      - uses: garnet-org/action@800806fc092862eab406a1e7fab048a3608cfbef  # v2.6.1
+        with:
+          job_index: ${{ strategy.job-index }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -113,6 +121,9 @@ jobs:
           - { os: macos-latest, python: '3.12' }
     steps:
       - uses: actions/checkout@v7
+      - uses: garnet-org/action@800806fc092862eab406a1e7fab048a3608cfbef  # v2.6.1
+        with:
+          job_index: ${{ strategy.job-index }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
