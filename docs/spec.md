@@ -364,6 +364,11 @@ Settled while building the repeatable checks ([T30](https://github.com/ahmedbina
 - The flows that call a model run from recorded replies: `qa` for each sample (`test/qa/recordings`), and `unit` followed by `diff` on the three samples as one repository, with real test runners and real bug planting (`test/unit/recordings/samples.json`). The replies come from a script, so they show how Evidry reads and checks answers, not what a real model says. After a change in what Evidry asks, record again with `EVIDRY_RECORD_UNIT=1 EVIDRY_SAMPLE_TESTS=1 npx vitest run test/unit/samples.test.ts`.
 - The same `unit` and `diff` flow runs without a container on all three systems (`npm run check:samples`) and in a container on Linux (`EVIDRY_DOCKER_TESTS=1 npx vitest run container.test`). On Windows and macOS the second command is run by hand with Docker Desktop.
 
+Settled while writing the plugin guide ([T38](https://github.com/ahmedbinaasim/evidry/issues/60)):
+
+- The guide is `docs/plugins.md`, linked from the README. It explains the two kinds of plugin, what the core relies on in each answer, how to wire one in, and the shared checks with the stub plugins as a worked example.
+- Adding a test runner for an existing language touches the settings lists and the registry. Adding a language also touches the container image recipe and the test-writing prompt; the guide lists each place, since the boundary is internal and these are the only places the core knows a language by name.
+
 ## 16. Not in this release
 
 `api` mode, GitHub Action, MCP server, editor extension, HTML review page, public benchmark, other QA formats, other languages and runners, React components, other container tools, separately published plugins, starting services, hosted service or accounts, browser end-to-end, load and security testing, automatic bug fixing.
