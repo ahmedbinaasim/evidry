@@ -358,6 +358,12 @@ All of the following.
 4. **Evidry on itself:** its requirements are written as rules, the flow runs on this repository, every approved rule is confirmed or says why not, and every suspected bug and held test has been judged.
 5. The website is live and the install command works.
 
+Settled while building the repeatable checks ([T30](https://github.com/ahmedbinaasim/evidry/issues/52)):
+
+- Each of the eight checks in item 2 is named in `test/release/checklist.test.ts` with the tests that stand for it, and that file fails if one is removed or renamed.
+- The flows that call a model run from recorded replies: `qa` for each sample (`test/qa/recordings`), and `unit` followed by `diff` on the three samples as one repository, with real test runners and real bug planting (`test/unit/recordings/samples.json`). The replies come from a script, so they show how Evidry reads and checks answers, not what a real model says. After a change in what Evidry asks, record again with `EVIDRY_RECORD_UNIT=1 EVIDRY_SAMPLE_TESTS=1 npx vitest run test/unit/samples.test.ts`.
+- The same `unit` and `diff` flow runs without a container on all three systems (`npm run check:samples`) and in a container on Linux (`EVIDRY_DOCKER_TESTS=1 npx vitest run container.test`). On Windows and macOS the second command is run by hand with Docker Desktop.
+
 ## 16. Not in this release
 
 `api` mode, GitHub Action, MCP server, editor extension, HTML review page, public benchmark, other QA formats, other languages and runners, React components, other container tools, separately published plugins, starting services, hosted service or accounts, browser end-to-end, load and security testing, automatic bug fixing.
