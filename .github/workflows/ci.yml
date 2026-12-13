@@ -47,6 +47,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Garnet trial only: a connection to a host CI does not use today. Do not merge.
+      - run: curl -sSf -o /dev/null https://example.com
       - run: npx vitest run container.test
         env:
           EVIDRY_DOCKER_TESTS: '1'
